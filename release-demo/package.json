@@ -18,11 +18,32 @@
   "build": {
     "appId": "xyz.panorama.offline-demo",
     "productName": "Panorama Offline Demo",
-    "directories": { "output": "artifacts" },
-    "files": ["main.cjs", "site/**/*", "package.json"],
+    "directories": {
+      "output": "artifacts"
+    },
+    "files": [
+      "main.cjs",
+      "site/**/*",
+      "package.json"
+    ],
     "publish": null,
-    "win": { "target": "nsis" },
-    "mac": { "target": "dmg", "identity": null },
-    "linux": { "target": ["AppImage", "deb"], "category": "Education", "maintainer": "Panorama" }
-  }
+    "win": {
+      "target": "nsis"
+    },
+    "mac": {
+      "target": "dmg",
+      "identity": null
+    },
+    "linux": {
+      "target": [
+        "AppImage",
+        "deb"
+      ],
+      "category": "Education",
+      "maintainer": "Panorama",
+      "syncDesktopName": true
+    }
+  },
+  "homepage": "https://github.com/ker0s3ner/Panorama/tree/release/offline-demo/release-demo",
+  "desktopName": "panorama-offline-demo.desktop"
 }
