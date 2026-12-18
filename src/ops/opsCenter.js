@@ -291,37 +291,33 @@ export function initOpsCenter({ viewer }) {
         p.alt ? `${Math.round(p.alt).toLocaleString()} m` : 'altitude n/a';
       const spd = (p) =>
         p.speed != null ? `${Math.round(p.speed * 3.6)} km/h` : 'speed n/a';
-      selInc.ctx.civil
-        .slice(0, 60)
-        .forEach((p) =>
-          dot(p, '#abb3bf', 5, {
-            kind: 'civil',
-            title: `Civil aircraft ${p.label}`,
-            lines: [
-              `${alt(p)} · ${spd(p)}`,
-              `${fmtKm(p.d)} from incident`,
-              p.squawk ? `Squawk ${p.squawk}` : 'Source: OpenSky',
-            ],
-            color: '#abb3bf',
-          }),
-        );
-      selInc.ctx.vessels
-        .slice(0, 80)
-        .forEach((p) =>
-          dot(p, '#7fb4ff', 6, {
-            kind: 'vessel',
-            title: `Vessel ${p.label}`,
-            lines: [
-              `Type code ${p.type || '?'} · ${p.speed != null ? `${p.speed} kn` : 'speed n/a'}`,
-              p.destination
-                ? `Destination: ${p.destination}`
-                : 'No destination broadcast',
-              `${fmtKm(p.d)} from incident`,
-              'Source: AIS',
-            ],
-            color: '#7fb4ff',
-          }),
-        );
+      selInc.ctx.civil.slice(0, 60).forEach((p) =>
+        dot(p, '#abb3bf', 5, {
+          kind: 'civil',
+          title: `Civil aircraft ${p.label}`,
+          lines: [
+            `${alt(p)} · ${spd(p)}`,
+            `${fmtKm(p.d)} from incident`,
+            p.squawk ? `Squawk ${p.squawk}` : 'Source: OpenSky',
+          ],
+          color: '#abb3bf',
+        }),
+      );
+      selInc.ctx.vessels.slice(0, 80).forEach((p) =>
+        dot(p, '#7fb4ff', 6, {
+          kind: 'vessel',
+          title: `Vessel ${p.label}`,
+          lines: [
+            `Type code ${p.type || '?'} · ${p.speed != null ? `${p.speed} kn` : 'speed n/a'}`,
+            p.destination
+              ? `Destination: ${p.destination}`
+              : 'No destination broadcast',
+            `${fmtKm(p.d)} from incident`,
+            'Source: AIS',
+          ],
+          color: '#7fb4ff',
+        }),
+      );
       selInc.ctx.military.forEach((p) =>
         dot(p, '#e76a6e', 9, {
           kind: 'military',
