@@ -69,6 +69,8 @@ docker compose up
 
 Other scripts: `npm run build`, `npm test` (unit tests), `npm run test:track`, `npm run format:check`, `npm run dev:secure`, `npm run changelog:check`. A Pinokio launcher lives in `pinokio/`.
 
+The project website is published from [site/](site/) by the [Pages workflow](.github/workflows/pages.yml). Desktop build artifacts are available in [GitHub Actions](https://github.com/ker0s3ner/Panorama/actions/workflows/desktop.yml). Configure provider keys on the server using Provider Settings or the ignored `.env` file.
+
 Current version: 0.3.0. See [CHANGELOG.md](CHANGELOG.md).
 
 ## How it works

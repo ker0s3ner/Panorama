@@ -6,6 +6,18 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_AUTOMOC ON)
 find_package(Qt6 6.6 REQUIRED COMPONENTS Widgets WebEngineWidgets)
 
+# Qt 6.8 can add AGL even when the selected macOS SDK no longer ships it.
+if(APPLE AND TARGET WrapOpenGL::WrapOpenGL)
+  execute_process(COMMAND xcrun --show-sdk-path OUTPUT_VARIABLE panorama_sdk OUTPUT_STRIP_TRAILING_WHITESPACE)
+  if(NOT EXISTS "${panorama_sdk}/System/Library/Frameworks/AGL.framework/AGL.tbd")
+    get_target_property(panorama_gl_links WrapOpenGL::WrapOpenGL INTERFACE_LINK_LIBRARIES)
+    if(panorama_gl_links)
+      list(FILTER panorama_gl_links EXCLUDE REGEX "AGL\\.framework|framework AGL|^-?AGL$")
+      set_property(TARGET WrapOpenGL::WrapOpenGL PROPERTY INTERFACE_LINK_LIBRARIES "${panorama_gl_links}")
+    endif()
+  endif()
+endif()
+
 qt_add_executable(panorama-desktop src/main.cpp)
 target_link_libraries(panorama-desktop PRIVATE Qt6::Widgets Qt6::WebEngineWidgets)
 set_target_properties(panorama-desktop PROPERTIES
