@@ -1,0 +1,31 @@
+name: Panorama offline demo - Pages
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm --prefix release-demo test
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: release-demo/site
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    if: github.ref_name == github.event.repository.default_branch
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy offline demo
+        id: deployment
+        uses: actions/deploy-pages@v4
