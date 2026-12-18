@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none';">
+  <title>Panorama — Offline Demo</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <header>
+    <a class="brand" href="./index.html">PANORAMA</a>
+    <span class="mode"><span class="status-dot"></span> Offline demo</span>
+  </header>
+  <main>
+    <section class="intro">
+      <h1>Explore a simulated environment.</h1>
+      <p>A lightweight, self-contained preview of Panorama for browsers and desktop devices. All illustrative data are fictional and stored locally.</p>
+    </section>
+    <div class="workspace">
+      <section class="scene" aria-label="Abstract terrain grid, not a real location">
+        <div class="terrain" aria-hidden="true">
+          <div class="ridge ridge-1"></div>
+          <div class="ridge ridge-2"></div>
+          <div class="ridge ridge-3"></div>
+          <div class="water"></div>
+        </div>
+        <div class="scene-caption">Simulated terrain</div>
+      </section>
+      <aside class="panel">
+        <h2>Environment</h2>
+        <dl>
+          <div><dt>Temperature</dt><dd>18 °C</dd></div>
+          <div><dt>Humidity</dt><dd>54%</dd></div>
+          <div><dt>Air quality</dt><dd>Good</dd></div>
+        </dl>
+        <h2>Data sources</h2>
+        <p>Local sample data. No live cameras, personal tracking, location services or external connections.</p>
+      </aside>
+    </div>
+  </main>
+  <footer>Panorama release preview · Simulated data only</footer>
+</body>
+</html>
