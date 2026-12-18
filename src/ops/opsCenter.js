@@ -18,12 +18,19 @@ import { contextFor, fetchLive } from './live.js';
 import { analyseRoute, fetchRoutes, rankRoutes } from './route.js';
 import { askAi, loadSettings, openSettings } from './settings.js';
 
-const LS = { home: 'gev.ops.home', profile: 'gev.ops.profile', log: 'gev.ops.decisions.v2' };
+const LS = {
+  home: 'gev.ops.home',
+  profile: 'gev.ops.profile',
+  log: 'gev.ops.decisions.v2',
+};
 const LIVE_MS = 60_000;
 const WINDOW_H = 48;
 
 const esc = (s) =>
-  String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  String(s ?? '').replace(
+    /[&<>"]/g,
+    (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c],
+  );
 const read = (k, d) => {
   try {
     return JSON.parse(localStorage.getItem(k)) ?? d;
@@ -40,9 +47,16 @@ const write = (k, v) => {
 };
 const ago = (ts) => {
   const m = Math.max(0, Math.round((Date.now() - ts) / 60000));
-  return m < 60 ? `${m}m ago` : m < 1440 ? `${Math.floor(m / 60)}h ${m % 60}m ago` : `${Math.floor(m / 1440)}d ago`;
+  return m < 60
+    ? `${m}m ago`
+    : m < 1440
+      ? `${Math.floor(m / 60)}h ${m % 60}m ago`
+      : `${Math.floor(m / 1440)}d ago`;
 };
-const fmtKm = (km) => (state_units() === 'mi' ? `${Math.round(km * 0.621)} mi` : `${Math.round(km)} km`);
+const fmtKm = (km) =>
+  state_units() === 'mi'
+    ? `${Math.round(km * 0.621)} mi`
+    : `${Math.round(km)} km`;
 let _units = 'km';
 function state_units() {
   return _units;
@@ -52,17 +66,34 @@ const safeUrl = (u) => (/^https?:\/\//i.test(u) ? u : '#');
 const svg = (d) =>
   `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square">${d}</svg>`;
 const ICON = {
-  incidents: svg('<path d="M6 17V11a6 6 0 0 1 12 0v6l1.5 2h-15z"/><path d="M10 21h4"/>'),
-  sources: svg('<rect x="3" y="5" width="18" height="14"/><path d="M10 9.5v5l4.5-2.5z"/>'),
-  you: svg('<circle cx="12" cy="8" r="3.5"/><path d="M5 20c0-4 3-6 7-6s7 2 7 6"/>'),
-  gear: svg('<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/>'),
+  incidents: svg(
+    '<path d="M6 17V11a6 6 0 0 1 12 0v6l1.5 2h-15z"/><path d="M10 21h4"/>',
+  ),
+  sources: svg(
+    '<rect x="3" y="5" width="18" height="14"/><path d="M10 9.5v5l4.5-2.5z"/>',
+  ),
+  you: svg(
+    '<circle cx="12" cy="8" r="3.5"/><path d="M5 20c0-4 3-6 7-6s7 2 7 6"/>',
+  ),
+  gear: svg(
+    '<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/>',
+  ),
 };
 
 /** Stored home is a city key, or {key:'gps', name, lat, lon} from the device. */
 function loadHome() {
   const v = read(LS.home, 'london');
-  if (v && typeof v === 'object' && Number.isFinite(v.lat) && Number.isFinite(v.lon)) return v;
-  return HOME_CITIES.find((c) => c.key === v) || HOME_CITIES.find((c) => c.key === 'london');
+  if (
+    v &&
+    typeof v === 'object' &&
+    Number.isFinite(v.lat) &&
+    Number.isFinite(v.lon)
+  )
+    return v;
+  return (
+    HOME_CITIES.find((c) => c.key === v) ||
+    HOME_CITIES.find((c) => c.key === 'london')
+  );
 }
 
 /** @param {{viewer: Cesium.Viewer}} options */
@@ -112,7 +143,13 @@ export function initOpsCenter({ viewer }) {
   document.body.append(root);
   const $ = (id) => root.querySelector(id);
   const [tabs, rail, drawer, dossier, assess, timeline, viewerEl] = [
-    '#ops-tabs', '#ops-rail', '#ops-drawer', '#ops-dossier', '#ops-assess', '#ops-timeline', '#ops-viewer',
+    '#ops-tabs',
+    '#ops-rail',
+    '#ops-drawer',
+    '#ops-dossier',
+    '#ops-assess',
+    '#ops-timeline',
+    '#ops-viewer',
   ].map($);
   document.body.classList.add('ops-open');
 
@@ -154,23 +191,36 @@ export function initOpsCenter({ viewer }) {
     const now = Date.now();
     state.incidents = buildIncidents(state.items, { now, maxAgeH: 96 })
       .map((i) => {
-        const ctx = contextFor(i, Math.max(150, TYPES[i.type].radiusKm * 1.5), state.live);
-        return { ...i, ctx, risk: incidentRisk(i, state.home, now, ctx?.bonus || 0), dist: haversineKm(i, state.home) };
+        const ctx = contextFor(
+          i,
+          Math.max(150, TYPES[i.type].radiusKm * 1.5),
+          state.live,
+        );
+        return {
+          ...i,
+          ctx,
+          risk: incidentRisk(i, state.home, now, ctx?.bonus || 0),
+          dist: haversineKm(i, state.home),
+        };
       })
       .sort((a, b) => b.risk - a.risk || b.lastTs - a.lastTs)
       .slice(0, 80);
-    if (state.selected && !state.incidents.find((i) => i.id === state.selected)) state.selected = null;
+    if (state.selected && !state.incidents.find((i) => i.id === state.selected))
+      state.selected = null;
     renderAll();
   }
 
   const incident = (id) => state.incidents.find((i) => i.id === id);
   const current = () => incident(state.selected);
   const visibleIncidents = () =>
-    state.cursor ? state.incidents.filter((i) => i.firstTs <= state.cursor) : state.incidents;
+    state.cursor
+      ? state.incidents.filter((i) => i.firstTs <= state.cursor)
+      : state.incidents;
 
   // ── Map ───────────────────────────────────────────────────────────────
   const css = (c, a = 1) => Cesium.Color.fromCssColorString(c).withAlpha(a);
-  const riskColor = (r) => (r >= 60 ? '#e76a6e' : r >= 30 ? '#ec9a3c' : '#4c90f0');
+  const riskColor = (r) =>
+    r >= 60 ? '#e76a6e' : r >= 30 ? '#ec9a3c' : '#4c90f0';
 
   function drawMap() {
     for (const e of mapEntities) viewer.entities.remove(e);
@@ -227,23 +277,96 @@ export function initOpsCenter({ viewer }) {
         add(
           {
             position: Cesium.Cartesian3.fromDegrees(p.lon, p.lat, 200),
-            point: { pixelSize: size, color: css(color), outlineColor: css('#0e1114'), outlineWidth: 1, disableDepthTestDistance: Number.POSITIVE_INFINITY },
+            point: {
+              pixelSize: size,
+              color: css(color),
+              outlineColor: css('#0e1114'),
+              outlineWidth: 1,
+              disableDepthTestDistance: Number.POSITIVE_INFINITY,
+            },
           },
           info,
         );
-      const alt = (p) => (p.alt ? `${Math.round(p.alt).toLocaleString()} m` : 'altitude n/a');
-      const spd = (p) => (p.speed != null ? `${Math.round(p.speed * 3.6)} km/h` : 'speed n/a');
-      selInc.ctx.civil.slice(0, 60).forEach((p) => dot(p, '#abb3bf', 5, { kind: 'civil', title: `Civil aircraft ${p.label}`, lines: [`${alt(p)} · ${spd(p)}`, `${fmtKm(p.d)} from incident`, p.squawk ? `Squawk ${p.squawk}` : 'Source: OpenSky'] , color: '#abb3bf' }));
-      selInc.ctx.vessels.slice(0, 80).forEach((p) => dot(p, '#7fb4ff', 6, { kind: 'vessel', title: `Vessel ${p.label}`, lines: [`Type code ${p.type || '?'} · ${p.speed != null ? `${p.speed} kn` : 'speed n/a'}`, p.destination ? `Destination: ${p.destination}` : 'No destination broadcast', `${fmtKm(p.d)} from incident`, 'Source: AIS'], color: '#7fb4ff' }));
-      selInc.ctx.military.forEach((p) => dot(p, '#e76a6e', 9, { kind: 'military', title: `Military aircraft ${p.label}`, lines: [`${p.type || 'type n/a'} · ${alt(p)} · ${spd(p)}`, `${fmtKm(p.d)} from incident`, p.emergency ? 'EMERGENCY squawk' : 'Source: ADS-B (adsb.lol)'], color: '#e76a6e' }));
-      selInc.ctx.milVessels.forEach((p) => dot(p, '#e76a6e', 9, { kind: 'naval', title: `Naval vessel ${p.label}`, lines: [`${p.speed != null ? `${p.speed} kn` : 'speed n/a'} · ${fmtKm(p.d)} from incident`, 'Source: AIS (type 35)'], color: '#e76a6e' }));
+      const alt = (p) =>
+        p.alt ? `${Math.round(p.alt).toLocaleString()} m` : 'altitude n/a';
+      const spd = (p) =>
+        p.speed != null ? `${Math.round(p.speed * 3.6)} km/h` : 'speed n/a';
+      selInc.ctx.civil
+        .slice(0, 60)
+        .forEach((p) =>
+          dot(p, '#abb3bf', 5, {
+            kind: 'civil',
+            title: `Civil aircraft ${p.label}`,
+            lines: [
+              `${alt(p)} · ${spd(p)}`,
+              `${fmtKm(p.d)} from incident`,
+              p.squawk ? `Squawk ${p.squawk}` : 'Source: OpenSky',
+            ],
+            color: '#abb3bf',
+          }),
+        );
+      selInc.ctx.vessels
+        .slice(0, 80)
+        .forEach((p) =>
+          dot(p, '#7fb4ff', 6, {
+            kind: 'vessel',
+            title: `Vessel ${p.label}`,
+            lines: [
+              `Type code ${p.type || '?'} · ${p.speed != null ? `${p.speed} kn` : 'speed n/a'}`,
+              p.destination
+                ? `Destination: ${p.destination}`
+                : 'No destination broadcast',
+              `${fmtKm(p.d)} from incident`,
+              'Source: AIS',
+            ],
+            color: '#7fb4ff',
+          }),
+        );
+      selInc.ctx.military.forEach((p) =>
+        dot(p, '#e76a6e', 9, {
+          kind: 'military',
+          title: `Military aircraft ${p.label}`,
+          lines: [
+            `${p.type || 'type n/a'} · ${alt(p)} · ${spd(p)}`,
+            `${fmtKm(p.d)} from incident`,
+            p.emergency ? 'EMERGENCY squawk' : 'Source: ADS-B (adsb.lol)',
+          ],
+          color: '#e76a6e',
+        }),
+      );
+      selInc.ctx.milVessels.forEach((p) =>
+        dot(p, '#e76a6e', 9, {
+          kind: 'naval',
+          title: `Naval vessel ${p.label}`,
+          lines: [
+            `${p.speed != null ? `${p.speed} kn` : 'speed n/a'} · ${fmtKm(p.d)} from incident`,
+            'Source: AIS (type 35)',
+          ],
+          color: '#e76a6e',
+        }),
+      );
     }
     add(
       {
-        position: Cesium.Cartesian3.fromDegrees(state.home.lon, state.home.lat, 100),
-        point: { pixelSize: 12, color: css('#ffffff'), outlineColor: css('#4c90f0'), outlineWidth: 4, disableDepthTestDistance: Number.POSITIVE_INFINITY },
+        position: Cesium.Cartesian3.fromDegrees(
+          state.home.lon,
+          state.home.lat,
+          100,
+        ),
+        point: {
+          pixelSize: 12,
+          color: css('#ffffff'),
+          outlineColor: css('#4c90f0'),
+          outlineWidth: 4,
+          disableDepthTestDistance: Number.POSITIVE_INFINITY,
+        },
       },
-      { kind: 'home', title: `You: ${state.home.name}`, lines: ['Your position for risk and route calculations'], color: '#4c90f0' },
+      {
+        kind: 'home',
+        title: `You: ${state.home.name}`,
+        lines: ['Your position for risk and route calculations'],
+        color: '#4c90f0',
+      },
     );
 
     // Route layers for the chosen option.
@@ -265,7 +388,11 @@ export function initOpsCenter({ viewer }) {
           {
             kind: 'route',
             title: `${r.tags.join(' · ') || 'Alternative route'}${r.recommended ? ' · RECOMMENDED' : ''}`,
-            lines: [`${r.minutes} min · ${fmtKm(r.km)} · exposure ${r.exposure}`, `Closest to incident: ${fmtKm(r.closestKm)}`, 'Click to select this route'],
+            lines: [
+              `${r.minutes} min · ${fmtKm(r.km)} · exposure ${r.exposure}`,
+              `Closest to incident: ${fmtKm(r.closestKm)}`,
+              'Click to select this route',
+            ],
             routeId: r.id,
             color: '#4c90f0',
           },
@@ -286,20 +413,36 @@ export function initOpsCenter({ viewer }) {
                 classificationType: Cesium.ClassificationType.BOTH,
               },
             },
-            { kind: 'congestion', title: `${c.label} congestion (estimated)`, lines: [`About +${Math.max(1, Math.round(c.delayMin))} min on this stretch`, 'Estimated from time of day and city size; no live traffic feed'], color: c.level > 0.55 ? '#e76a6e' : '#ec9a3c' },
+            {
+              kind: 'congestion',
+              title: `${c.label} congestion (estimated)`,
+              lines: [
+                `About +${Math.max(1, Math.round(c.delayMin))} min on this stretch`,
+                'Estimated from time of day and city size; no live traffic feed',
+              ],
+              color: c.level > 0.55 ? '#e76a6e' : '#ec9a3c',
+            },
           );
         }
         for (const k of sel2.chokepoints) {
           add(
             {
               position: Cesium.Cartesian3.fromDegrees(k.lon, k.lat, 150),
-              point: { pixelSize: 11, color: css(k.inZone ? '#e76a6e' : '#ec9a3c'), outlineColor: css('#0e1114'), outlineWidth: 2, disableDepthTestDistance: Number.POSITIVE_INFINITY },
+              point: {
+                pixelSize: 11,
+                color: css(k.inZone ? '#e76a6e' : '#ec9a3c'),
+                outlineColor: css('#0e1114'),
+                outlineWidth: 2,
+                disableDepthTestDistance: Number.POSITIVE_INFINITY,
+              },
             },
             {
               kind: 'choke',
               title: `${k.kind}${k.name ? ` — ${k.name}` : ''}`,
               lines: [
-                k.inZone ? 'Inside the incident’s threat radius' : `${fmtKm(k.distKm)} from the incident`,
+                k.inZone
+                  ? 'Inside the incident’s threat radius'
+                  : `${fmtKm(k.distKm)} from the incident`,
                 `Bunching score ${k.score}/100. Don’t stop or queue here if the threat is active.`,
               ],
               color: k.inZone ? '#e76a6e' : '#ec9a3c',
@@ -310,10 +453,25 @@ export function initOpsCenter({ viewer }) {
       if (rt.dest) {
         add(
           {
-            position: Cesium.Cartesian3.fromDegrees(rt.dest.lon, rt.dest.lat, 150),
-            point: { pixelSize: 13, color: css('#32a467'), outlineColor: css('#0e1114'), outlineWidth: 3, disableDepthTestDistance: Number.POSITIVE_INFINITY },
+            position: Cesium.Cartesian3.fromDegrees(
+              rt.dest.lon,
+              rt.dest.lat,
+              150,
+            ),
+            point: {
+              pixelSize: 13,
+              color: css('#32a467'),
+              outlineColor: css('#0e1114'),
+              outlineWidth: 3,
+              disableDepthTestDistance: Number.POSITIVE_INFINITY,
+            },
           },
-          { kind: 'dest', title: `Destination: ${rt.dest.name}`, lines: [rt.label], color: '#32a467' },
+          {
+            kind: 'dest',
+            title: `Destination: ${rt.dest.name}`,
+            lines: [rt.label],
+            color: '#32a467',
+          },
         );
       }
     }
@@ -336,7 +494,8 @@ export function initOpsCenter({ viewer }) {
     const x = Math.min(r.left + m.endPosition.x + 14, window.innerWidth - 280);
     const y = Math.min(r.top + m.endPosition.y + 14, window.innerHeight - 120);
     tip.style.transform = `translate(${x}px, ${y}px)`;
-    viewer.scene.canvas.style.cursor = info.incidentId || info.routeId ? 'pointer' : '';
+    viewer.scene.canvas.style.cursor =
+      info.incidentId || info.routeId ? 'pointer' : '';
   }, Cesium.ScreenSpaceEventType.MOUSE_MOVE);
   handler.setInputAction((c) => {
     const info = viewer.scene.pick(c.position)?.id?.opsInfo;
@@ -362,7 +521,11 @@ export function initOpsCenter({ viewer }) {
     try {
       borders = await Cesium.GeoJsonDataSource.load(
         'https://cdn.jsdelivr.net/gh/nvkelso/natural-earth-vector@master/geojson/ne_50m_admin_0_boundary_lines_land.geojson',
-        { stroke: Cesium.Color.WHITE.withAlpha(0.7), strokeWidth: 1.6, clampToGround: true },
+        {
+          stroke: Cesium.Color.WHITE.withAlpha(0.7),
+          strokeWidth: 1.6,
+          clampToGround: true,
+        },
       );
       if (disposed) return;
       await viewer.dataSources.add(borders);
@@ -375,7 +538,12 @@ export function initOpsCenter({ viewer }) {
   // Route loading for options that travel by road.
   async function loadRoute() {
     const inc = current();
-    const opt = state.pick && inc ? personalOptions(inc, state.home, state.profile, inc.ctx).find((o) => o.id === state.pick) : null;
+    const opt =
+      state.pick && inc
+        ? personalOptions(inc, state.home, state.profile, inc.ctx).find(
+            (o) => o.id === state.pick,
+          )
+        : null;
     if (!opt?.dest) {
       state.route = null;
       return;
@@ -389,15 +557,25 @@ export function initOpsCenter({ viewer }) {
       const analysed = raw.map((r) => analyseRoute(r, inc));
       const { recommended } = rankRoutes(analysed);
       state.route = {
-        status: 'ok', optId: opt.id, routes: analysed, selected: recommended.id, dest: opt.dest,
-        label: opt.id === 'fly' ? 'Road route to the airport' : 'Drive destination',
+        status: 'ok',
+        optId: opt.id,
+        routes: analysed,
+        selected: recommended.id,
+        dest: opt.dest,
+        label:
+          opt.id === 'fly' ? 'Road route to the airport' : 'Drive destination',
       };
       const lons = analysed.flatMap((r) => r.coords.map((c) => c[0]));
       const lats = analysed.flatMap((r) => r.coords.map((c) => c[1]));
       const padLon = (Math.max(...lons) - Math.min(...lons)) * 0.25 + 0.05;
       const padLat = (Math.max(...lats) - Math.min(...lats)) * 0.25 + 0.05;
       viewer.camera.flyTo({
-        destination: Cesium.Rectangle.fromDegrees(Math.min(...lons) - padLon, Math.min(...lats) - padLat, Math.max(...lons) + padLon, Math.max(...lats) + padLat),
+        destination: Cesium.Rectangle.fromDegrees(
+          Math.min(...lons) - padLon,
+          Math.min(...lats) - padLat,
+          Math.max(...lons) + padLon,
+          Math.max(...lats) + padLat,
+        ),
         duration: 1.6,
       });
     } catch (err) {
@@ -410,7 +588,11 @@ export function initOpsCenter({ viewer }) {
 
   function fly(lat, lon, alt, pitch = -70) {
     viewer.camera.flyTo({
-      destination: Cesium.Cartesian3.fromDegrees(lon, lat - (alt > 150000 ? 0 : alt / 111000 * 0.45), alt),
+      destination: Cesium.Cartesian3.fromDegrees(
+        lon,
+        lat - (alt > 150000 ? 0 : (alt / 111000) * 0.45),
+        alt,
+      ),
       orientation: { heading: 0, pitch: Cesium.Math.toRadians(pitch), roll: 0 },
       duration: 1.5,
     });
@@ -437,7 +619,12 @@ export function initOpsCenter({ viewer }) {
         tileWidth: 256,
         tileHeight: 256,
         tilingScheme: new Cesium.GeographicTilingScheme(),
-        rectangle: Cesium.Rectangle.fromDegrees(inc.lon - r * 1.6, inc.lat - r, inc.lon + r * 1.6, inc.lat + r),
+        rectangle: Cesium.Rectangle.fromDegrees(
+          inc.lon - r * 1.6,
+          inc.lat - r,
+          inc.lon + r * 1.6,
+          inc.lat + r,
+        ),
         credit: 'NASA GIBS / VIIRS SNPP',
       });
       satLayer = viewer.imageryLayers.addImageryProvider(provider);
@@ -461,7 +648,8 @@ export function initOpsCenter({ viewer }) {
     if (!state.tabs.includes(id)) state.tabs = [...state.tabs.slice(-2), id];
     state.sat = { on: false, date: isoDay(clampDay(inc.lastTs)) };
     syncSatellite();
-    if (doFly) fly(inc.lat, inc.lon, Math.max(60000, TYPES[inc.type].radiusKm * 3200));
+    if (doFly)
+      fly(inc.lat, inc.lon, Math.max(60000, TYPES[inc.type].radiusKm * 3200));
     renderAll();
   }
 
@@ -540,17 +728,24 @@ export function initOpsCenter({ viewer }) {
     const head = (t, sub) =>
       `<header class="ops-head"><div><div class="ops-kicker">${esc(statusLine())}</div><h2>${t}</h2></div><span class="ops-sub">${sub}</span></header>`;
     if (state.app === 'incidents') {
-      const list = state.incidents.filter((i) => state.filter === 'all' || i.type === state.filter);
+      const list = state.incidents.filter(
+        (i) => state.filter === 'all' || i.type === state.filter,
+      );
       drawer.innerHTML =
         head('Incidents worldwide', `${list.length}`) +
         `<div class="ops-chips">${['all', ...Object.keys(TYPES)]
-          .map((k) => `<button type="button" data-filter="${k}" class="${state.filter === k ? 'on' : ''}">${k === 'all' ? 'All' : TYPES[k].label}</button>`)
+          .map(
+            (k) =>
+              `<button type="button" data-filter="${k}" class="${state.filter === k ? 'on' : ''}">${k === 'all' ? 'All' : TYPES[k].label}</button>`,
+          )
           .join('')}</div>
         <ul class="ops-list">${
           list.length
             ? list
                 .map(
-                  (i) => `<li><button type="button" class="ops-card${i.id === state.selected ? ' selected' : ''}" data-incident="${i.id}" style="--sevc:${riskColor(i.risk)}">
+                  (
+                    i,
+                  ) => `<li><button type="button" class="ops-card${i.id === state.selected ? ' selected' : ''}" data-incident="${i.id}" style="--sevc:${riskColor(i.risk)}">
                     <span class="ops-rowtop"><span class="ops-type">${esc(TYPES[i.type].label)} · ${esc(i.place)}</span><span class="risk r-${riskLevel(i.risk)}">${i.risk}</span></span>
                     <span class="ops-title">${esc(i.title)}</span>
                     <span class="ops-meta">${ago(i.lastTs)} · ${i.items.length} report${i.items.length > 1 ? 's' : ''} · ${esc(i.sources.slice(0, 3).join(', '))} · ${fmtKm(i.dist)} from you</span>
@@ -560,15 +755,22 @@ export function initOpsCenter({ viewer }) {
             : `<li class="ops-empty">${state.status === 'loading' ? 'Reading feeds…' : 'No incidents match right now.'}</li>`
         }</ul>`;
     } else if (state.app === 'sources') {
-      const list = state.items.filter((i) => state.srcFilter === 'all' || i.kind === state.srcFilter).slice(0, 80);
+      const list = state.items
+        .filter((i) => state.srcFilter === 'all' || i.kind === state.srcFilter)
+        .slice(0, 80);
       drawer.innerHTML =
         head('Sources', `${list.length}`) +
         `<div class="ops-chips">${['all', 'news', 'video']
-          .map((k) => `<button type="button" data-srcfilter="${k}" class="${state.srcFilter === k ? 'on' : ''}">${k[0].toUpperCase() + k.slice(1)}</button>`)
+          .map(
+            (k) =>
+              `<button type="button" data-srcfilter="${k}" class="${state.srcFilter === k ? 'on' : ''}">${k[0].toUpperCase() + k.slice(1)}</button>`,
+          )
           .join('')}</div>
         <ul class="ops-list">${list
           .map(
-            (i) => `<li><button type="button" class="ops-card src" data-item="${esc(i.id)}">
+            (
+              i,
+            ) => `<li><button type="button" class="ops-card src" data-item="${esc(i.id)}">
               ${i.image ? `<img src="${esc(i.image)}" alt="" loading="lazy" referrerpolicy="no-referrer" />` : '<span class="ph"></span>'}
               <span class="ops-rowtop"><span class="ops-type">${esc(i.source)}${i.kind === 'video' ? ' · ▶ VIDEO' : ''}</span><span class="ops-meta">${ago(i.ts)}</span></span>
               <span class="ops-title">${esc(i.title)}</span></button></li>`,
@@ -605,7 +807,13 @@ export function initOpsCenter({ viewer }) {
     else if (e.target.closest('[data-refresh]')) refresh();
     else if (e.target.closest('[data-locate]')) {
       navigator.geolocation?.getCurrentPosition(
-        (pos) => setHome({ key: 'gps', name: 'Your location', lat: pos.coords.latitude, lon: pos.coords.longitude }),
+        (pos) =>
+          setHome({
+            key: 'gps',
+            name: 'Your location',
+            lat: pos.coords.latitude,
+            lon: pos.coords.longitude,
+          }),
         () => {
           const b = e.target.closest('[data-locate]');
           if (b) b.textContent = 'Location blocked — pick a city';
@@ -619,7 +827,10 @@ export function initOpsCenter({ viewer }) {
       const c = HOME_CITIES.find((x) => x.key === e.target.value);
       if (c) setHome(c);
     } else if (e.target.id === 'ops-car' || e.target.id === 'ops-pass') {
-      state.profile = { car: $('#ops-car').checked, passport: $('#ops-pass').checked };
+      state.profile = {
+        car: $('#ops-car').checked,
+        passport: $('#ops-pass').checked,
+      };
       write(LS.profile, state.profile);
       renderAll();
     }
@@ -648,21 +859,39 @@ export function initOpsCenter({ viewer }) {
   async function makeBrief(inc) {
     state.brief = { id: inc.id, status: 'loading' };
     renderDossier();
-    const opts = personalOptions(inc, state.home, state.profile, inc.ctx).slice(0, 3);
+    const opts = personalOptions(inc, state.home, state.profile, inc.ctx).slice(
+      0,
+      3,
+    );
     const c = inc.ctx;
     const prompt = [
       `Person is in ${state.home.name}. Incident type: ${TYPES[inc.type].label} near ${inc.place} (${inc.country}), ${Math.round(inc.dist)} km away.`,
       `Risk to this person: ${inc.risk}/100. Reports: ${inc.items.length} from ${inc.sources.join(', ')}, latest ${ago(inc.lastTs)}.`,
       'Headlines:',
-      ...inc.items.slice(0, 6).map((i) => `- ${i.source}: ${i.title}${i.summary ? ` — ${i.summary.slice(0, 160)}` : ''}`),
-      c ? `Live tracking within range: ${c.civil.length} civil aircraft, ${c.military.length} military aircraft, ${c.vessels.length} vessels, airspace ${c.airspaceOpen === true ? 'operating' : c.airspaceOpen === false ? 'possibly closed' : 'unclear'}.` : '',
+      ...inc.items
+        .slice(0, 6)
+        .map(
+          (i) =>
+            `- ${i.source}: ${i.title}${i.summary ? ` — ${i.summary.slice(0, 160)}` : ''}`,
+        ),
+      c
+        ? `Live tracking within range: ${c.civil.length} civil aircraft, ${c.military.length} military aircraft, ${c.vessels.length} vessels, airspace ${c.airspaceOpen === true ? 'operating' : c.airspaceOpen === false ? 'possibly closed' : 'unclear'}.`
+        : '',
       'Top options computed:',
-      ...opts.map((o) => `- ${o.title}: ${o.minutes} min, risk after ${o.after}, risk while doing ${o.exposure}`),
-      state.route?.status === 'ok' ? `Chosen route: ${state.route.routes.find((r) => r.id === state.route.selected).minutes} min.` : '',
-    ].filter(Boolean).join('\n');
+      ...opts.map(
+        (o) =>
+          `- ${o.title}: ${o.minutes} min, risk after ${o.after}, risk while doing ${o.exposure}`,
+      ),
+      state.route?.status === 'ok'
+        ? `Chosen route: ${state.route.routes.find((r) => r.id === state.route.selected).minutes} min.`
+        : '',
+    ]
+      .filter(Boolean)
+      .join('\n');
     try {
       const text = await askAi(state.settings, {
-        system: 'You help ordinary people decide how to stay safe near security incidents. Be calm, concrete and honest about uncertainty: separate what is reported from what is inferred. Never invent facts beyond the input. 5 short sentences max, plain language, no markup. Always remind them official civil-defence guidance and emergency services (112/911) override you.',
+        system:
+          'You help ordinary people decide how to stay safe near security incidents. Be calm, concrete and honest about uncertainty: separate what is reported from what is inferred. Never invent facts beyond the input. 5 short sentences max, plain language, no markup. Always remind them official civil-defence guidance and emergency services (112/911) override you.',
         prompt,
       });
       state.brief = { id: inc.id, status: 'ok', text };
@@ -674,16 +903,24 @@ export function initOpsCenter({ viewer }) {
 
   function liveBody(inc) {
     const c = inc.ctx;
-    if (!c) return '<p class="ops-note">Loading live aircraft and ship tracks…</p>';
+    if (!c)
+      return '<p class="ops-note">Loading live aircraft and ship tracks…</p>';
     const row = (p, extra) =>
       `<button type="button" class="lv-row" data-fly="${p.lat},${p.lon}"><i class="lv ${p.kind}"></i><span><b>${esc(p.label)}</b>${p.type ? ` · ${esc(p.type)}` : ''}<em>${fmtKm(p.d)}${extra ? ` · ${extra}` : ''}</em></span></button>`;
     const lines = [
       ...c.emergencies.slice(0, 3).map((p) => row(p, 'EMERGENCY squawk')),
-      ...c.military.slice(0, 5).map((p) => row(p, p.alt ? `${Math.round(p.alt)} m` : 'military')),
+      ...c.military
+        .slice(0, 5)
+        .map((p) => row(p, p.alt ? `${Math.round(p.alt)} m` : 'military')),
       ...c.milVessels.slice(0, 3).map((p) => row(p, 'naval AIS')),
       ...c.stopped.slice(0, 3).map((p) => row(p, 'stopped / drifting')),
     ];
-    const airspace = c.airspaceOpen === true ? 'civil flights operating' : c.airspaceOpen === false ? 'little or no civil traffic' : 'unclear';
+    const airspace =
+      c.airspaceOpen === true
+        ? 'civil flights operating'
+        : c.airspaceOpen === false
+          ? 'little or no civil traffic'
+          : 'unclear';
     return `<div class="lv-grid">
         <div><b>${c.civil.length}</b><span>Civil aircraft</span></div>
         <div class="${c.military.length ? 'warn' : ''}"><b>${c.military.length}</b><span>Military aircraft</span></div>
@@ -709,7 +946,10 @@ export function initOpsCenter({ viewer }) {
       </header>
       <button type="button" class="ops-wide" data-flyto>Project incident location</button>
       ${section('brief', 'AI BRIEF', briefBody(inc))}
-      ${section('details', 'DETAILS', `
+      ${section(
+        'details',
+        'DETAILS',
+        `
         <dl class="dos-dl">
           <dt>Risk to you</dt><dd><b class="r-${riskLevel(inc.risk)}">${inc.risk} · ${riskLevel(inc.risk)}</b></dd>
           <dt>Distance</dt><dd>${fmtKm(inc.dist)} from ${esc(state.home.name)}</dd>
@@ -718,13 +958,21 @@ export function initOpsCenter({ viewer }) {
           <dt>Latest</dt><dd>${ago(inc.lastTs)}</dd>
           <dt>Threat radius</dt><dd>~${t.radiusKm} km (assumed)</dd>
           ${inc.ctx ? `<dt>Live traffic</dt><dd>${inc.ctx.bonus ? `+${inc.ctx.bonus} risk` : 'no change'}</dd>` : ''}
-        </dl>`)}
+        </dl>`,
+      )}
       ${section('live', 'LIVE CONTEXT', liveBody(inc))}
-      ${section('activity', 'ACTIVITY', `
+      ${section(
+        'activity',
+        'ACTIVITY',
+        `
         <div class="dos-cap">Reports per hour, last 24 h</div>
         <div class="dos-chart" role="img" aria-label="Reports per hour">${bins.map((n) => `<i style="height:${Math.max(2, (n / max) * 100)}%" title="${n}"></i>`).join('')}</div>
-        <div class="dos-axis"><span>−24h</span><span>−12h</span><span>now</span></div>`)}
-      ${section('obs', 'OBSERVATIONS', `
+        <div class="dos-axis"><span>−24h</span><span>−12h</span><span>now</span></div>`,
+      )}
+      ${section(
+        'obs',
+        'OBSERVATIONS',
+        `
         <div class="obs-card">
           <div class="obs-h"><b>Satellite pass</b><span>NASA VIIRS · daily</span></div>
           <div class="obs-ctl">
@@ -738,11 +986,14 @@ export function initOpsCenter({ viewer }) {
         ${inc.items
           .slice(0, 8)
           .map(
-            (i) => `<button type="button" class="obs-item" data-item="${esc(i.id)}">
+            (
+              i,
+            ) => `<button type="button" class="obs-item" data-item="${esc(i.id)}">
               ${i.image ? `<img src="${esc(i.image)}" alt="" loading="lazy" referrerpolicy="no-referrer"/>` : '<span class="ph"></span>'}
               <span><em>${esc(i.source)}${i.kind === 'video' ? ' · ▶' : ''} · ${ago(i.ts)}</em>${esc(i.title)}</span></button>`,
           )
-          .join('')}`)}`;
+          .join('')}`,
+      )}`;
   }
   dossier.addEventListener('click', (e) => {
     const inc = current();
@@ -766,7 +1017,9 @@ export function initOpsCenter({ viewer }) {
     }
     const day = e.target.closest('[data-satday]');
     if (day) {
-      const d = Date.parse(`${state.sat.date}T00:00:00Z`) + Number(day.dataset.satday) * 86400000;
+      const d =
+        Date.parse(`${state.sat.date}T00:00:00Z`) +
+        Number(day.dataset.satday) * 86400000;
       state.sat.date = isoDay(Math.min(d, clampDay(Date.now())));
       syncSatellite();
       return renderDossier();
@@ -806,15 +1059,20 @@ export function initOpsCenter({ viewer }) {
   function routePanel() {
     const rt = state.route;
     if (!rt) return '';
-    if (rt.status === 'loading') return '<div class="rt-panel"><p class="ops-note">Finding routes…</p></div>';
-    if (rt.status === 'error') return `<div class="rt-panel"><p class="ops-note">Couldn’t get a road route (${esc(rt.message)}). The straight-line distance is still shown in the option.</p></div>`;
+    if (rt.status === 'loading')
+      return '<div class="rt-panel"><p class="ops-note">Finding routes…</p></div>';
+    if (rt.status === 'error')
+      return `<div class="rt-panel"><p class="ops-note">Couldn’t get a road route (${esc(rt.message)}). The straight-line distance is still shown in the option.</p></div>`;
     const sel = rt.routes.find((r) => r.id === rt.selected);
-    const dur = (m) => (m >= 90 ? `${Math.floor(m / 60)}h ${m % 60}m` : `${m} min`);
+    const dur = (m) =>
+      m >= 90 ? `${Math.floor(m / 60)}h ${m % 60}m` : `${m} min`;
     return `<div class="rt-panel">
       <div class="rt-head"><b>${esc(rt.label)} · ${esc(rt.dest.name)}</b><span class="ops-note">Congestion is estimated from time of day and city size (no live traffic feed). Choke points are where traffic bunches.</span></div>
       <div class="rt-cards">${rt.routes
         .map(
-          (r) => `<button type="button" class="rt-card${r.id === rt.selected ? ' on' : ''}" data-route="${r.id}">
+          (
+            r,
+          ) => `<button type="button" class="rt-card${r.id === rt.selected ? ' on' : ''}" data-route="${r.id}">
             <span class="rt-tags">${r.recommended ? '<i class="rec">RECOMMENDED</i>' : ''}${r.tags.map((t) => `<i>${t}</i>`).join('')}</span>
             <span class="rt-eta">${dur(r.minutes)}<small>${fmtKm(r.km)}${r.extraMinutes ? ` · +${r.extraMinutes} min congestion` : ''}</small></span>
             <span class="coa-row"><em>Exposure</em><b class="r-${riskLevel(r.exposure)}">${r.exposure} · ${riskLevel(r.exposure)}</b></span>
@@ -823,9 +1081,29 @@ export function initOpsCenter({ viewer }) {
         )
         .join('')}</div>
       <div class="rt-list">
-        ${sel.congestion.length ? `<h4>Congestion (estimated)</h4>${sel.congestion.slice(0, 4).map((c) => `<span><i class="sw ${c.level > 0.55 ? 'hot' : 'warm'}"></i>${c.label}: about +${Math.max(1, Math.round(c.delayMin))} min</span>`).join('')}` : '<h4>Congestion</h4><span>No significant congestion expected.</span>'}
+        ${
+          sel.congestion.length
+            ? `<h4>Congestion (estimated)</h4>${sel.congestion
+                .slice(0, 4)
+                .map(
+                  (c) =>
+                    `<span><i class="sw ${c.level > 0.55 ? 'hot' : 'warm'}"></i>${c.label}: about +${Math.max(1, Math.round(c.delayMin))} min</span>`,
+                )
+                .join('')}`
+            : '<h4>Congestion</h4><span>No significant congestion expected.</span>'
+        }
         <h4>Choke points on this route</h4>
-        ${sel.chokepoints.length ? sel.chokepoints.slice(0, 5).map((k) => `<span><i class="sw ${k.inZone ? 'hot' : 'warm'}"></i>${esc(k.kind)}${k.name ? ` · ${esc(k.name)}` : ''} — ${k.inZone ? 'inside threat radius' : `${fmtKm(k.distKm)} from incident`} (${k.score})</span>`).join('') : '<span>None flagged.</span>'}
+        ${
+          sel.chokepoints.length
+            ? sel.chokepoints
+                .slice(0, 5)
+                .map(
+                  (k) =>
+                    `<span><i class="sw ${k.inZone ? 'hot' : 'warm'}"></i>${esc(k.kind)}${k.name ? ` · ${esc(k.name)}` : ''} — ${k.inZone ? 'inside threat radius' : `${fmtKm(k.distKm)} from incident`} (${k.score})</span>`,
+                )
+                .join('')
+            : '<span>None flagged.</span>'
+        }
         <span class="ops-note">Avoid stopping, parking or queueing at red points while the threat is active.</span>
       </div>
     </div>`;
@@ -848,7 +1126,10 @@ export function initOpsCenter({ viewer }) {
       </header>
       <div class="ops-coas">${opts
         .map(
-          (o, i) => `<button type="button" class="coa${state.pick === o.id ? ' picked' : ''}" data-coa="${o.id}">
+          (
+            o,
+            i,
+          ) => `<button type="button" class="coa${state.pick === o.id ? ' picked' : ''}" data-coa="${o.id}">
             <span class="coa-rank">${i === 0 ? 'RECOMMENDED' : `OPTION ${i + 1}`}</span>
             <span class="coa-title">${esc(o.title)}</span>
             <span class="coa-row"><em>Time to complete</em><b>${o.minutes >= 90 ? `${Math.floor(o.minutes / 60)}h ${o.minutes % 60}m` : `${o.minutes} min`}</b></span>
@@ -866,7 +1147,18 @@ export function initOpsCenter({ viewer }) {
         <span class="ops-human">Advisory only. You decide. Not official guidance — follow civil-defence alerts, call 112.</span>
         <button type="button" class="ops-cta" data-record ${state.pick ? '' : 'disabled'}>${state.pick ? 'Record my choice' : 'Choose an option'}</button>
       </footer>
-      ${state.log.length ? `<div class="ops-log"><b>My choices</b>${state.log.slice(-3).reverse().map((l) => `<span>${new Date(l.t).toLocaleTimeString()} · ${esc(l.title)}</span>`).join('')}</div>` : ''}`;
+      ${
+        state.log.length
+          ? `<div class="ops-log"><b>My choices</b>${state.log
+              .slice(-3)
+              .reverse()
+              .map(
+                (l) =>
+                  `<span>${new Date(l.t).toLocaleTimeString()} · ${esc(l.title)}</span>`,
+              )
+              .join('')}</div>`
+          : ''
+      }`;
   }
   assess.addEventListener('click', (e) => {
     const inc = current();
@@ -885,8 +1177,14 @@ export function initOpsCenter({ viewer }) {
       return drawMap();
     }
     if (e.target.closest('[data-record]') && state.pick && inc) {
-      const o = personalOptions(inc, state.home, state.profile, inc.ctx).find((x) => x.id === state.pick);
-      state.log.push({ t: Date.now(), id: o.id, title: `${o.title} (${inc.place})` });
+      const o = personalOptions(inc, state.home, state.profile, inc.ctx).find(
+        (x) => x.id === state.pick,
+      );
+      state.log.push({
+        t: Date.now(),
+        id: o.id,
+        title: `${o.title} (${inc.place})`,
+      });
       write(LS.log, state.log.slice(-50));
       state.pick = null;
       renderAll();
@@ -902,18 +1200,27 @@ export function initOpsCenter({ viewer }) {
     const pos = (ts) => ((ts - start) / (now - start)) * 100;
     const lane = (kind) =>
       state.items
-        .filter((i) => i.kind === kind && i.ts >= start && classifiedIds().has(i.id))
+        .filter(
+          (i) => i.kind === kind && i.ts >= start && classifiedIds().has(i.id),
+        )
         .map((i) => {
           const off = state.cursor && i.ts > state.cursor;
           return `<button type="button" class="tl-sq ${kind}${selIds.has(i.id) ? ' hot' : ''}${off ? ' off' : ''}" style="left:${pos(i.ts)}%" data-item="${esc(i.id)}" title="${esc(i.source)} · ${esc(i.title)}"></button>`;
         })
         .join('');
     const ticks = [48, 36, 24, 12, 0]
-      .map((h) => `<span style="left:${100 - (h / WINDOW_H) * 100}%">${h ? `−${h}h` : 'now'}</span>`)
+      .map(
+        (h) =>
+          `<span style="left:${100 - (h / WINDOW_H) * 100}%">${h ? `−${h}h` : 'now'}</span>`,
+      )
       .join('');
     const cur = state.cursor ? pos(state.cursor) : 100;
-    const nNews = state.items.filter((i) => i.kind === 'news' && classifiedIds().has(i.id) && i.ts >= start).length;
-    const nVid = state.items.filter((i) => i.kind === 'video' && classifiedIds().has(i.id) && i.ts >= start).length;
+    const nNews = state.items.filter(
+      (i) => i.kind === 'news' && classifiedIds().has(i.id) && i.ts >= start,
+    ).length;
+    const nVid = state.items.filter(
+      (i) => i.kind === 'video' && classifiedIds().has(i.id) && i.ts >= start,
+    ).length;
     timeline.innerHTML = `
       <div class="tl-ctl">
         <b>Timeline</b>
@@ -931,13 +1238,17 @@ export function initOpsCenter({ viewer }) {
   let _ids = { at: 0, set: new Set() };
   function classifiedIds() {
     if (_ids.at !== state.incidents.length + state.items.length) {
-      _ids = { at: state.incidents.length + state.items.length, set: new Set(state.incidents.flatMap((i) => i.items.map((x) => x.id))) };
+      _ids = {
+        at: state.incidents.length + state.items.length,
+        set: new Set(state.incidents.flatMap((i) => i.items.map((x) => x.id))),
+      };
     }
     return _ids.set;
   }
   timeline.addEventListener('click', (e) => {
     const it = e.target.closest('[data-item]');
-    if (it) return openViewer(state.items.find((x) => x.id === it.dataset.item));
+    if (it)
+      return openViewer(state.items.find((x) => x.id === it.dataset.item));
     const b = e.target.closest('[data-tl]');
     if (!b) return;
     const now = Date.now();
@@ -971,7 +1282,11 @@ export function initOpsCenter({ viewer }) {
   }
 
   function openSettingsDialog() {
-    openSettings({ settings: state.settings, sources: state.sources, onChange: applySettings });
+    openSettings({
+      settings: state.settings,
+      sources: state.sources,
+      onChange: applySettings,
+    });
   }
   function applySettings(next) {
     const prev = state.settings;
@@ -1014,4 +1329,3 @@ export function initOpsCenter({ viewer }) {
     },
   };
 }
-

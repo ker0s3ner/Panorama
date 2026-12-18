@@ -484,7 +484,11 @@ export function keySetupStatus(env = {}) {
       envVars: [...entry.envVars],
       tier: entry.tier,
       clientExposed: Boolean(entry.clientExposed),
-      values: entry.setting ? Object.fromEntries(entry.envVars.map((name, index) => [name, values[index]])) : undefined,
+      values: entry.setting
+        ? Object.fromEntries(
+            entry.envVars.map((name, index) => [name, values[index]]),
+          )
+        : undefined,
       set,
     };
   });
