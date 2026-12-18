@@ -11,8 +11,10 @@
 #include <QUrl>
 #include <QVBoxLayout>
 #include <QWebEnginePage>
+#include <QWebEngineNewWindowRequest>
 #include <QWebEngineView>
 #include <QDesktopServices>
+#include <QStackedWidget>
 
 namespace {
 const QString defaultServer = QStringLiteral("http://127.0.0.1:4173");
@@ -80,7 +82,8 @@ class PanoramaPage final : public QWebEnginePage {
  public:
   explicit PanoramaPage(QObject *parent = nullptr) : QWebEnginePage(parent) {
     connect(this, &QWebEnginePage::newWindowRequested, this, [](QWebEngineNewWindowRequest &request) {
-      QDesktopServices::openUrl(request.requestedUrl());
+      const auto url = request.requestedUrl();
+      if (url.scheme() == "https" || url.scheme() == "http") QDesktopServices::openUrl(url);
     });
   }
 };
@@ -134,14 +137,34 @@ int main(int argc, char *argv[]) {
   auto *web = new QWebEngineView;
   web->setPage(new PanoramaPage(web));
   web->setUrl(QUrl(serverUrl));
-  layout->addWidget(web, 1);
+  auto *pages = new QStackedWidget;
+  pages->addWidget(web);
+  auto *offline = new QWidget;
+  auto *offlineLayout = new QVBoxLayout(offline);
+  offlineLayout->setContentsMargins(48, 48, 48, 48);
+  offlineLayout->addStretch();
+  offlineLayout->addWidget(new QLabel(QStringLiteral("Panorama server is unavailable")));
+  offlineLayout->addWidget(new QLabel(QStringLiteral("Start the server or check Server settings, then retry.")));
+  auto *retry = new QPushButton(QStringLiteral("Retry connection"));
+  offlineLayout->addWidget(retry, 0, Qt::AlignLeft);
+  offlineLayout->addStretch();
+  pages->addWidget(offline);
+  layout->addWidget(pages, 1);
+  QObject::connect(retry, &QPushButton::clicked, &window, [&]() {
+    pages->setCurrentWidget(web);
+    web->setUrl(QUrl(settings.value("server/url", defaultServer).toString()));
+    web->reload();
+  });
   window.setCentralWidget(root);
   QObject::connect(settingsButton, &QPushButton::clicked, &window, [&]() {
     FirstSetup setup(settings, &window);
-    if (setup.exec() == QDialog::Accepted) web->setUrl(QUrl(setup.serverUrl()));
+    if (setup.exec() == QDialog::Accepted) {
+      pages->setCurrentWidget(web);
+      web->setUrl(QUrl(setup.serverUrl()));
+    }
   });
-  QObject::connect(web, &QWebEngineView::loadFinished, &window, [web](bool ok) {
-    if (!ok) web->setHtml(QStringLiteral("<html><body style='background:#111416;color:#e6e9ec;font:15px sans-serif;padding:48px'><h2>Panorama server is unavailable</h2><p>Start your Panorama server, then use Server settings to check its address.</p></body></html>"));
+  QObject::connect(web, &QWebEngineView::loadFinished, &window, [pages, web, offline](bool ok) {
+    pages->setCurrentWidget(ok ? static_cast<QWidget *>(web) : offline);
   });
   window.show();
   return app.exec();
