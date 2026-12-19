@@ -2,6 +2,7 @@
 #include "download_handler.h"
 #include "panorama_page.h"
 #include "desktop_profile.h"
+#include "zoom_level.h"
 
 #include <QApplication>
 #include <QDialog>
@@ -13,6 +14,11 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QMainWindow>
+#include <QAction>
+#include <QKeySequence>
+#include <QMenu>
+#include <QMenuBar>
+#include <QToolButton>
 #include <QMessageBox>
 #include <QPushButton>
 #include <QSettings>
@@ -132,12 +138,44 @@ int main(int argc, char *argv[]) {
   toolbarLayout->addWidget(brand);
   toolbarLayout->addStretch();
   auto *settingsButton = new QPushButton(QStringLiteral("Server settings"));
+  auto *zoomButton = new QToolButton;
+  zoomButton->setPopupMode(QToolButton::InstantPopup);
+  zoomButton->setToolTip(QStringLiteral("Workspace zoom"));
+  toolbarLayout->addWidget(zoomButton);
   toolbarLayout->addWidget(settingsButton);
   layout->addWidget(toolbar);
   auto *web = new QWebEngineView;
+  auto *zoomMenu = new QMenu(QStringLiteral("Zoom"), zoomButton);
+  zoomButton->setMenu(zoomMenu);
+  auto *viewMenu = window.menuBar()->addMenu(QStringLiteral("View"));
+  auto *zoomIn = new QAction(QStringLiteral("Zoom in"), &window);
+  auto *zoomOut = new QAction(QStringLiteral("Zoom out"), &window);
+  auto *zoomReset = new QAction(QStringLiteral("Actual size"), &window);
+  zoomIn->setShortcut(QKeySequence::ZoomIn);
+  zoomOut->setShortcut(QKeySequence::ZoomOut);
+  zoomReset->setShortcut(QKeySequence(QStringLiteral("Ctrl+0")));
+  for (auto *action : {zoomIn, zoomOut, zoomReset}) {
+    zoomMenu->addAction(action);
+    viewMenu->addAction(action);
+    window.addAction(action);
+  }
+  auto applyZoom = [web, zoomButton, zoomIn, zoomOut, zoomReset, &settings](int value) {
+    const int percent = boundedZoom(value);
+    web->setZoomFactor(percent / 100.0);
+    zoomButton->setText(QStringLiteral("Zoom %1%").arg(percent));
+    zoomIn->setEnabled(percent < maximumZoom);
+    zoomOut->setEnabled(percent > minimumZoom);
+    zoomReset->setEnabled(percent != defaultZoom);
+    settings.setValue("window/zoomPercent", percent);
+  };
+  auto currentZoom = [web]() { return qRound(web->zoomFactor() * 100); };
+  QObject::connect(zoomIn, &QAction::triggered, &window, [=]() { applyZoom(currentZoom() + zoomStep); });
+  QObject::connect(zoomOut, &QAction::triggered, &window, [=]() { applyZoom(currentZoom() - zoomStep); });
+  QObject::connect(zoomReset, &QAction::triggered, &window, [=]() { applyZoom(defaultZoom); });
   auto *page = new PanoramaPage(profile, web);
   page->setServer(QUrl(serverUrl));
   web->setPage(page);
+  applyZoom(settings.value("window/zoomPercent", defaultZoom).toInt());
   bindDownloads(web->page()->profile(), &window,
                 [&window](const QString &name) {
     const auto directory = QStandardPaths::writableLocation(QStandardPaths::DownloadLocation);
