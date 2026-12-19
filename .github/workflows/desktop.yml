@@ -4,13 +4,32 @@ on:
   push:
     branches: [main]
     tags: ['v*']
+    paths:
+      - 'desktop/**'
+      - 'package.json'
+      - 'scripts/prepare_desktop_release.py'
+      - 'scripts/test_prepare_desktop_release.py'
+      - '.github/workflows/desktop.yml'
   pull_request:
+    paths:
+      - 'desktop/**'
+      - 'package.json'
+      - 'scripts/prepare_desktop_release.py'
+      - 'scripts/test_prepare_desktop_release.py'
+      - '.github/workflows/desktop.yml'
   workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
+  release-validation:
+    name: Validate release preparation
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m unittest discover -s scripts -p 'test_prepare_desktop_release.py'
+
   native:
     name: ${{ matrix.name }}
     runs-on: ${{ matrix.runner }}
@@ -82,11 +101,14 @@ jobs:
   release:
     name: Publish desktop packages
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [native, arch-package]
+    needs: [native, arch-package, release-validation]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/download-artifact@v4
         with:
           path: release-artifacts
@@ -97,13 +119,11 @@ jobs:
           GH_REPO: ${{ github.repository }}
           RELEASE_TAG: ${{ github.ref_name }}
         run: |
+          python3 scripts/prepare_desktop_release.py release-artifacts --tag "$RELEASE_TAG"
           cd release-artifacts
-          find . -maxdepth 1 -type f \( -name '*.pkg' -o -name '*.exe' -o -name '*.deb' -o -name '*.pkg.tar.zst' \) ! -name 'panorama-desktop.exe' ! -name '*-debug-*' -printf '%f\0' | sort -z > /tmp/panorama-release-files
-          test "$(xargs -0 -r -n1 printf '%s\n' < /tmp/panorama-release-files | wc -l)" -eq 5
-          xargs -0 -r sha256sum < /tmp/panorama-release-files > SHA256SUMS
           gh release view "$RELEASE_TAG" >/dev/null 2>&1 || gh release create "$RELEASE_TAG" --verify-tag --title "$RELEASE_TAG" --notes "Panorama desktop packages"
-          xargs -0 -r gh release upload "$RELEASE_TAG" --clobber < /tmp/panorama-release-files
-          gh release upload "$RELEASE_TAG" SHA256SUMS --clobber
+          mapfile -t installers < <(cut -c67- SHA256SUMS)
+          gh release upload "$RELEASE_TAG" "${installers[@]}" SHA256SUMS --clobber
 
   arch-package:
     name: Arch Linux package
