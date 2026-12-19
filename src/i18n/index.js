@@ -265,7 +265,10 @@ export function applyDocumentTranslations(doc) {
         ? element.getAttribute(attribute)
         : normalizeMarkupText(element.textContent);
       if (!source) continue;
-      const text = t(source);
+      const context = attribute
+        ? null
+        : element.getAttribute('data-i18n-context');
+      const text = t(source, context ? { context } : undefined);
       if (text === source) continue;
       if (attribute) element.setAttribute(attribute, text);
       else element.textContent = text;
@@ -335,12 +338,20 @@ export function persistLocaleAndReload(
   } catch {
     // Keep the current href.
   }
-  // location.assign() to the identical URL does not navigate, so strip ?lang
-  // in place and force a real reload instead.
+  // Assign the new URL if history cannot update it. Reloading the old URL
+  // would retain the previous language when ?lang takes precedence.
+  let replaced = false;
   try {
-    history?.replaceState?.(null, '', target);
+    if (typeof history?.replaceState === 'function') {
+      history.replaceState(null, '', target);
+      replaced = true;
+    }
   } catch {
-    // replaceState is best-effort; the reload below still applies.
+    // Sandboxed documents may disallow history changes.
+  }
+  if (!replaced && target !== location.href) {
+    location.assign(target);
+    return true;
   }
   if (typeof location.reload === 'function') {
     location.reload();
