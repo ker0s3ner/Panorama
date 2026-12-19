@@ -238,13 +238,16 @@ export function layoutLeftPanelRail({
     naturalHeights: naturalExpandedHeights,
     availableHeight: expandedAvailableHeight,
   });
-  const autoCollapseIndices = hud.visible
-    ? panelStackAutoCollapseIndices({
-        naturalHeights: naturalExpandedHeights,
-        allocatedHeights: allocatedExpandedHeights,
-        collapseLaterPanels: shouldFocus && hud.variant === 'tactical',
-      })
-    : [];
+  // Other HUD variants restore space-based collapse at the start of the
+  // pass. Collapsing them again here would schedule an endless retry.
+  const autoCollapseIndices =
+    hud.visible && hud.variant === 'tactical'
+      ? panelStackAutoCollapseIndices({
+          naturalHeights: naturalExpandedHeights,
+          allocatedHeights: allocatedExpandedHeights,
+          collapseLaterPanels: shouldFocus && hud.variant === 'tactical',
+        })
+      : [];
   if (autoCollapseIndices.length) {
     for (const index of autoCollapseIndices) {
       const panel = expandedPanels[index];
