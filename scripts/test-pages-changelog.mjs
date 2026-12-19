@@ -41,6 +41,8 @@ class Element {
   hidden = true;
   textContent = '';
   listeners = {};
+  attributes = {};
+  setAttribute(name, value) { this.attributes[name] = value; }
   append(...items) { this.children.push(...items); }
   replaceChildren(...items) { this.children = items; }
   addEventListener(type, handler) { this.listeners[type] = handler; }
@@ -48,7 +50,7 @@ class Element {
 
 function fixture() {
   const elements = Object.fromEntries(
-    ['release-list', 'changelog-search', 'release-search', 'release-search-status'].map((id) => [id, new Element()]),
+    ['release-list', 'changelog-search', 'release-search', 'release-search-status', 'release-history-toggle'].map((id) => [id, new Element()]),
   );
   return {
     elements,
@@ -76,6 +78,36 @@ test('search updates results and status and clearing restores the overview', asy
   input.listeners.input();
   assert.equal(elements['release-list'].children.length, 3);
   assert.equal(elements['release-search-status'].textContent, '');
+});
+
+test('visitors can browse older releases and return to the recent overview', async () => {
+  const { document, elements } = fixture();
+  const history = Array.from({ length: 7 }, (_, index) => `## [${index}.0]\n\n- Change ${index}.`).join('\n\n');
+  await initializeChangelog(document, async () => ({ ok: true, text: async () => history }));
+  const toggle = elements['release-history-toggle'];
+  const input = elements['release-search'];
+  const list = elements['release-list'];
+  assert.equal(toggle.hidden, false);
+  assert.equal(list.children.length, 5);
+  toggle.listeners.click();
+  assert.equal(toggle.attributes['aria-expanded'], 'true');
+  assert.equal(list.children.length, 7);
+  input.value = 'Change 6';
+  input.listeners.input();
+  assert.equal(toggle.hidden, true);
+  assert.equal(list.children.length, 1);
+  input.value = '';
+  input.listeners.input();
+  assert.equal(list.children.length, 7);
+  toggle.listeners.click();
+  assert.equal(toggle.attributes['aria-expanded'], 'false');
+  assert.equal(list.children.length, 5);
+});
+
+test('the history toggle stays hidden when all releases are already visible', async () => {
+  const { document, elements } = fixture();
+  await initializeChangelog(document, async () => ({ ok: true, text: async () => markdown }));
+  assert.equal(elements['release-history-toggle'].hidden, true);
 });
 
 test('unavailable release notes leave search hidden and provide a fallback', async () => {

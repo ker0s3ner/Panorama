@@ -71,14 +71,19 @@ export async function initializeChangelog(document, fetchImpl) {
   const controls = document.querySelector('#changelog-search');
   const input = document.querySelector('#release-search');
   const status = document.querySelector('#release-search-status');
+  const history = document.querySelector('#release-history-toggle');
   try {
     const response = await fetchImpl('CHANGELOG.md');
     if (!response.ok) throw new Error('Release notes are unavailable');
     const releases = parseReleases(await response.text());
     if (!releases.length) throw new Error('No releases found');
+    let expanded = false;
     const render = () => {
       const searching = Boolean(input.value.trim());
-      const matches = searching ? searchReleases(releases, input.value) : releases.slice(0, 5);
+      const matches = searching ? searchReleases(releases, input.value) : expanded ? releases : releases.slice(0, 5);
+      history.hidden = searching || releases.length <= 5;
+      history.setAttribute('aria-expanded', String(expanded));
+      history.textContent = expanded ? 'Show recent releases' : 'Browse all releases';
       host.replaceChildren(...matches.map((release) => renderRelease(document, release, searching)));
       if (searching) {
         const count = matches.reduce((sum, release) => sum + release.entries.length, 0);
@@ -93,6 +98,10 @@ export async function initializeChangelog(document, fetchImpl) {
       }
     };
     input.addEventListener('input', render);
+    history.addEventListener('click', () => {
+      expanded = !expanded;
+      render();
+    });
     controls.hidden = false;
     render();
   } catch {
