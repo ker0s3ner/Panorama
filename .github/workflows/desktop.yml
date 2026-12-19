@@ -205,9 +205,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           RELEASE_TAG: ${{ github.ref_name }}
+          SIGN_DESKTOP: ${{ vars.DESKTOP_SIGNING_ENABLED == 'true' && 'true' || 'false' }}
         run: |
           python3 scripts/prepare_desktop_release.py release-artifacts --tag "$RELEASE_TAG"
-          python3 scripts/publish_desktop_release.py release-artifacts --tag "$RELEASE_TAG"
+          signing_args=()
+          if [[ "$SIGN_DESKTOP" == true ]]; then signing_args+=(--signed); fi
+          python3 scripts/publish_desktop_release.py release-artifacts --tag "$RELEASE_TAG" "${signing_args[@]}"
 
   arch-package:
     name: Arch Linux package

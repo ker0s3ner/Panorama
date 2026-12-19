@@ -5,7 +5,7 @@ import subprocess
 import tempfile
 import unittest
 
-from publish_desktop_release import expected_assets, publish
+from publish_desktop_release import expected_assets, publish, release_notes
 
 
 class ReleasePublisherTests(unittest.TestCase):
@@ -51,6 +51,16 @@ class ReleasePublisherTests(unittest.TestCase):
     def test_create_upload_verify_then_publish(self):
         publish(self.directory, "v1", self.runner(missing=True))
         self.assertEqual(self.calls, ["view", "create", "view", "upload", "view", "edit"])
+
+    def test_release_notes_identify_platforms_and_signing(self):
+        unsigned = release_notes("v1")
+        signed = release_notes("v1", signed=True)
+        for text in (unsigned, signed):
+            for name in ("Apple Silicon", "Windows x64", "Ubuntu", "Arch Linux", "SHA256SUMS"):
+                self.assertIn(name, text)
+        self.assertIn("unsigned", unsigned)
+        self.assertIn("notarized", signed)
+        self.assertNotIn("unsigned", signed)
 
     def test_unverified_upload_stays_draft(self):
         with self.assertRaises(RuntimeError):

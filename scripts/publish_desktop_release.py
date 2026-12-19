@@ -37,7 +37,26 @@ def expected_assets(directory):
     return assets
 
 
-def publish(directory, tag, run=subprocess.run):
+def release_notes(tag, signed=False):
+    signing = (
+        "macOS installers are signed and notarized. Windows installers are signed."
+        if signed else
+        "macOS and Windows installers are unsigned. Your operating system may warn before opening them."
+    )
+    return (
+        f"Panorama desktop {tag}\n\n"
+        "Choose the installer for your operating system and architecture.\n\n"
+        "- macOS Apple Silicon or Intel — open the matching `.pkg`.\n"
+        "- Windows x64 — run the `.exe` installer.\n"
+        "- Ubuntu 24.04 amd64 — install the `.deb` with your package manager.\n"
+        "- Arch Linux x86_64 — install the `.pkg.tar.zst` with `pacman -U`.\n\n"
+        "Compare the downloaded file with `SHA256SUMS` before installation. "
+        "On first launch, enter the address of your Panorama server.\n\n"
+        f"{signing} Linux packages include SHA-256 checksums."
+    )
+
+
+def publish(directory, tag, run=subprocess.run, *, signed=False):
     expected = expected_assets(directory)
 
     def gh(*args, check=True):
@@ -53,7 +72,7 @@ def publish(directory, tag, run=subprocess.run):
     current = view()
     if current.returncode != 0:
         gh("create", tag, "--verify-tag", "--draft", "--title", tag,
-           "--notes", "Panorama desktop packages")
+           "--notes", release_notes(tag, signed))
         current = view()
         if current.returncode != 0:
             raise RuntimeError("Could not read the new draft release")
@@ -74,8 +93,9 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("directory", type=Path)
     parser.add_argument("--tag", required=True)
+    parser.add_argument("--signed", action="store_true", help="Packages passed signing and notarization")
     args = parser.parse_args()
     try:
-        publish(args.directory, args.tag)
+        publish(args.directory, args.tag, signed=args.signed)
     except (OSError, ValueError, KeyError, RuntimeError, subprocess.CalledProcessError) as error:
         parser.exit(1, f"Desktop release failed: {error}\n")

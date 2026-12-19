@@ -6,6 +6,11 @@ version-tag builds, configure the GitHub Actions repository variable
 without signing credentials. Protect version tags and restrict access to
 repository secrets before enabling signing.
 
+Pushing a matching version tag builds the installers and publishes the release
+after verifying their checksums. Newly created releases include installation
+instructions and the signing status. An existing draft keeps its release notes.
+Review the signing configuration before pushing a version tag.
+
 ## macOS
 
 Configure these Actions variables with the exact certificate identity names.
