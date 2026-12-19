@@ -32,7 +32,7 @@ It is vanilla JavaScript on **CesiumJS** and **Vite**, with **Google Photorealis
 | 🎥 **Scene director**      | Record cinematic camera tours and share them as files                              |
 | 🔗 **Share links**         | Camera, layers and a tracked target serialize into a URL                           |
 
-Most layers work without an API key. Optional keys (Google Maps, OpenAI, OpenSky, AISStream, TomTom and others) are added inside the app under **POWER UP → Provider Settings** and are brokered through a server-side proxy.
+Most layers work without an API key. Optional keys (Google Maps, OpenAI, OpenSky, AISStream, TomTom and others) are added inside the app under **YOU → API keys and data providers** on your local server. Private keys are brokered through the server; keys marked browser-side should be restricted at the provider.
 
 ## Quick start
 
