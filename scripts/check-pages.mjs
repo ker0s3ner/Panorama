@@ -1,6 +1,7 @@
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { repositoryLinkError } from './pages-repository-links.mjs';
 
 const root = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -57,6 +58,8 @@ for (const page of pages) {
         errors.push(`${relative}: invalid URL ${value}`);
         continue;
       }
+      const repositoryError = repositoryLinkError(url, path.dirname(root));
+      if (repositoryError) errors.push(`${relative}: ${repositoryError}: ${value}`);
       if (url.origin !== base.origin) continue;
       if (!url.pathname.startsWith(base.pathname)) {
         errors.push(`${relative}: link escapes project site: ${value}`);
@@ -97,6 +100,6 @@ if (errors.length) {
   process.exitCode = 1;
 } else {
   console.log(
-    `Validated ${pages.length} Pages documents and their local links.`,
+    `Validated ${pages.length} Pages documents and their local and repository links.`,
   );
 }
