@@ -47,6 +47,73 @@ export const BROWSER_HEADERS = Object.freeze({
   'X-Content-Type-Options': 'nosniff',
 });
 
+export const API_RESPONSE_POLICY = "default-src 'none'; sandbox";
+
+/** Apply a restrictive policy to API responses in both dev and preview. */
+export function apiResponseHeadersPlugin() {
+  const install = (server) => {
+    server.middlewares.use((req, res, next) => {
+      // Preserve the raw path so dot segments cannot evade the API policy.
+      const target = String(req.url || '').replace(/^https?:\/\/[^/]+/i, '');
+      if (!/^\/api(?:[/.?]|$)/i.test(target)) return next();
+
+      const setHeader = res.setHeader;
+      const removeHeader = res.removeHeader;
+      const writeHead = res.writeHead;
+      const isProtected = (name) =>
+        ['content-security-policy', 'x-content-type-options'].includes(
+          String(name).toLowerCase(),
+        );
+      const policy = (value) => {
+        const text = Array.isArray(value) ? value.join(', ') : String(value);
+        return text === API_RESPONSE_POLICY ||
+          text.startsWith(API_RESPONSE_POLICY + ', ')
+          ? text
+          : API_RESPONSE_POLICY + ', ' + text;
+      };
+      res.setHeader = function (name, value) {
+        const lower = String(name).toLowerCase();
+        if (lower === 'content-security-policy') value = policy(value);
+        if (lower === 'x-content-type-options') value = 'nosniff';
+        return setHeader.call(this, name, value);
+      };
+      res.removeHeader = function (name) {
+        if (!isProtected(name)) return removeHeader.call(this, name);
+      };
+      res.setHeader('Content-Security-Policy', API_RESPONSE_POLICY);
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+      res.writeHead = function (...args) {
+        const index = typeof args[1] === 'string' ? 2 : 1;
+        const headers = args[index];
+        if (Array.isArray(headers)) {
+          const remaining = [];
+          for (let i = 0; i < headers.length; i += 2) {
+            if (isProtected(headers[i]))
+              this.setHeader(headers[i], headers[i + 1]);
+            else remaining.push(headers[i], headers[i + 1]);
+          }
+          args[index] = remaining;
+        } else if (headers && typeof headers === 'object') {
+          const remaining = {};
+          for (const [name, value] of Object.entries(headers)) {
+            if (isProtected(name)) this.setHeader(name, value);
+            else remaining[name] = value;
+          }
+          args[index] = remaining;
+        }
+        return writeHead.apply(this, args);
+      };
+      next();
+    });
+  };
+  return {
+    name: 'api-response-headers',
+    enforce: 'pre',
+    configureServer: install,
+    configurePreviewServer: install,
+  };
+}
+
 /** Build browser assets with explicit inputs; never load environment or providers. */
 export function createBrowserViteConfig({
   plugins = [],
@@ -58,7 +125,8 @@ export function createBrowserViteConfig({
 } = {}) {
   return {
     plugins: [
-      // First, so no provider route answers a Host the server does not allow.
+      apiResponseHeadersPlugin(),
+      // Check the Host before any provider route answers.
       hostCheckPlugin(),
       cesium(),
       applicationHtmlPlugin(),

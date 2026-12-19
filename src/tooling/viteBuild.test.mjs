@@ -90,7 +90,9 @@ test('explicit build inputs preserve browser-only defines, plugin order and loop
     'plain http would be blocked by connect-src, so it is refused here',
   );
   assert.ok(
-    !JSON.stringify(createBrowserViteConfig({ mapillaryToken: 'MLY|1|abc' }).define ?? {}).includes('MLY|1|abc'),
+    !JSON.stringify(
+      createBrowserViteConfig({ mapillaryToken: 'MLY|1|abc' }).define ?? {},
+    ).includes('MLY|1|abc'),
   );
   // A wildcard bind keeps the Host-header check; LAN names are explicit.
   for (const host of ['0.0.0.0', '::'])

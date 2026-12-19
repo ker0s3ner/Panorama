@@ -1198,5 +1198,6 @@
   "src/layers/awareness/rangeRing.test.mjs",
   "server/standalone/client-config.js",
   "src/standalone/clientConfig.js",
-  "src/standalone/clientConfig.test.mjs"
+  "src/standalone/clientConfig.test.mjs",
+  "src/tooling/apiResponseHeaders.test.mjs"
 ]
