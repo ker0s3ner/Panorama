@@ -1,0 +1,1 @@
+- Preserve the mission roster scroll position when the right panel rail measures its contents.
