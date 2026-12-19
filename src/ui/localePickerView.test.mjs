@@ -3,11 +3,8 @@
 import '../testSupport/registerDom.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createApp, h, nextTick } from 'vue';
-import { createPinia } from 'pinia';
-import { useLocaleStore } from './stores/locale.js';
-import ProviderSettingsView from './views/ProviderSettingsView.vue';
-import LocalePicker from './views/panels/LocalePicker.vue';
+import { readFileSync } from 'node:fs';
+import { mountLocalePicker } from './localePicker.js';
 
 const NAMES = {
   en: 'English',
@@ -20,33 +17,26 @@ const NAMES = {
 function fixture(t, { searchThreshold = 8 } = {}) {
   document.body.replaceChildren();
   const outside = document.body.appendChild(document.createElement('button'));
-  const host = document.body.appendChild(document.createElement('div'));
+  const root = document.body.appendChild(document.createElement('div'));
+  root.id = 'locale-picker';
   const chosen = [];
-  // Whether the list was closed on screen when each choice arrived.
   const closedAtChoice = [];
-  let picker = null;
-  const app = createApp({
-    render: () =>
-      h(LocalePicker, {
-        ref: (instance) => {
-          picker = instance;
-        },
-        current: 'en',
-        locales: Object.keys(NAMES),
-        nativeNames: NAMES,
-        searchThreshold,
-        onSelect: (locale) => {
-          chosen.push(locale);
-          closedAtChoice.push(
-            document.getElementById('locale-picker-popup').hidden,
-          );
-        },
-      }),
+  const instance = mountLocalePicker({
+    root,
+    current: 'en',
+    locales: Object.keys(NAMES),
+    nativeNames: NAMES,
+    searchThreshold,
+    onSelect(locale) {
+      chosen.push(locale);
+      closedAtChoice.push(
+        document.getElementById('locale-picker-popup').hidden,
+      );
+    },
   });
-  app.mount(host);
   let mounted = true;
   const unmount = () => {
-    if (mounted) app.unmount();
+    if (mounted) instance.destroy();
     mounted = false;
   };
   t.after(unmount);
@@ -59,19 +49,15 @@ function fixture(t, { searchThreshold = 8 } = {}) {
         ...init,
       }),
     );
-  const settle = async () => {
-    await nextTick();
-    await nextTick();
-  };
   return {
     $,
     outside,
     chosen,
     closedAtChoice,
     key,
-    settle,
+    settle: async () => {},
     unmount,
-    picker: () => picker,
+    picker: () => instance,
   };
 }
 
@@ -89,15 +75,19 @@ test('closed, the button names the active language and the list is hidden', (t) 
   assert.equal($('.locale-picker-code').textContent, 'EN');
   assert.equal($('#locale-picker-popup').hidden, true);
   assert.equal($('#locale-picker').classList.contains('is-open'), false);
+  button.click();
   // The current language first, then the rest by their own names.
   assert.deepEqual(optionCodes(), ['en', 'de', 'es', 'fr', 'zh-CN']);
   assert.equal($('[data-locale="en"]').getAttribute('aria-selected'), 'true');
   assert.ok($('[data-locale="en"] .locale-picker-check'));
   assert.equal($('[data-locale="de"] .locale-picker-check'), null);
   const chinese = $('[data-locale="zh-CN"] .locale-picker-option-code');
-  assert.equal(chinese.textContent, 'Chinese (Simplified)');
-  assert.equal(chinese.lang, 'en');
-  assert.equal($('[data-locale="de"] .locale-picker-option-code').lang, '');
+  assert.equal(chinese.textContent, 'ZH-CN');
+  assert.equal($('[data-locale="zh-CN"]').lang, 'zh-CN');
+  assert.equal(
+    $('[data-locale="zh-CN"] .locale-picker-native').textContent,
+    '简体中文',
+  );
   assert.equal($('.locale-picker-search'), null);
 });
 
@@ -332,20 +322,22 @@ test('pointing at an option makes it the active one', async (t) => {
   );
 });
 
-test('the provider settings corner shows the picker only while the shell publishes one', async (t) => {
-  document.body.replaceChildren();
-  const host = document.body.appendChild(document.createElement('div'));
-  const pinia = createPinia();
-  const app = createApp(ProviderSettingsView).use(pinia);
-  app.mount(host);
-  t.after(() => app.unmount());
-  const store = useLocaleStore(pinia);
-  assert.equal(document.getElementById('locale-picker'), null);
-  store.publishPicker({ current: 'de', onSelect() {} });
-  await nextTick();
-  const code = document.querySelector('#corner-actions .locale-picker-code');
-  assert.equal(code?.textContent, 'DE');
-  store.publishPicker(null);
-  await nextTick();
-  assert.equal(document.getElementById('locale-picker'), null);
+test('the provider settings template supplies a mountable picker root', (t) => {
+  document.body.innerHTML = readFileSync(
+    new URL('./templates/provider-settings.html', import.meta.url),
+    'utf8',
+  );
+  const root = document.getElementById('locale-picker');
+  assert.ok(root);
+  const picker = mountLocalePicker({
+    root,
+    current: 'de',
+    locales: Object.keys(NAMES),
+    nativeNames: NAMES,
+    onSelect() {},
+  });
+  t.after(() => picker.destroy());
+  assert.equal(root.querySelector('.locale-picker-code').textContent, 'DE');
+  picker.destroy();
+  assert.equal(root.children.length, 0);
 });

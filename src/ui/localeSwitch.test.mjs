@@ -1,130 +1,125 @@
-// The language picker switches the page's language in place: the choice is
-// stored for the next visit, ?lang leaves the address, onLocaleChange owners
-// word their text again and the picker is drawn for the new language.
-// Choosing the language already active does nothing.
-import { test } from 'node:test';
-import { nextTick } from 'vue';
 import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { Window } from 'happy-dom';
 import { StyleManager } from './applicationShell.js';
-import { UiLifetime } from './uiLifetime.js';
-import { useLocaleStore } from './stores/locale.js';
-import { applicationPinia } from './vueRuntime.js';
-import { getLocale, onLocaleChange, setLocale } from '../i18n/index.js';
+import { getLocale, registerUnsavedWork, setLocale } from '../i18n/index.js';
+import { LOCALE_STORAGE_KEY } from '../i18n/locale.js';
 
-/** Wire the shell's language choice. No picker markup here: the picker's own
- * behaviour is covered by localePicker.test and localePickerView.test. */
-function renderSwitch() {
-  const previous = {
-    document: globalThis.document,
-    location: globalThis.location,
-    history: globalThis.history,
-    localStorage: globalThis.localStorage,
-  };
-  const reloads = [];
-  const addresses = [];
-  const stored = [];
-  globalThis.document = {
-    getElementById: () => null,
-    querySelectorAll: () => [],
-  };
-  globalThis.location = {
-    href: 'https://gev.example/?lang=ru#v=2',
-    assign: () => reloads.push('assign'),
-    reload: () => reloads.push('reload'),
-  };
-  globalThis.history = {
-    replaceState: (_state, _title, href) => addresses.push(href),
-  };
-  globalThis.localStorage = {
-    setItem: (key, value) => stored.push([key, value]),
-    getItem: () => null,
-  };
+function fixture({ mounted = true } = {}) {
+  const window = new Window();
+  const document = window.document;
+  if (mounted) document.body.innerHTML = '<div id="locale-picker"></div>';
+  const keys = ['document', 'location', 'history', 'localStorage', 'confirm'];
+  const previous = new Map(
+    keys.map((key) => [key, Object.getOwnPropertyDescriptor(globalThis, key)]),
+  );
+  const addresses = [],
+    reloads = [],
+    stored = [],
+    prompts = [];
+  let confirmed = true;
+  Object.assign(globalThis, {
+    document,
+    location: {
+      href: 'https://example.org/?lang=en&view=map#scene',
+      assign: (url) => reloads.push(['assign', url]),
+      reload: () => reloads.push(['reload']),
+    },
+    history: { replaceState: (_state, _title, url) => addresses.push(url) },
+    localStorage: { setItem: (key, value) => stored.push([key, value]) },
+    confirm: (message) => {
+      prompts.push(message);
+      return confirmed;
+    },
+  });
+  setLocale('en');
   const shell = {
     services: {},
-    _lifetime: new UiLifetime(),
+    cockpitView: null,
     _chooseLocale: StyleManager.prototype._chooseLocale,
-    _publishLocalePicker: StyleManager.prototype._publishLocalePicker,
-    _sizeDisplayLabelColumn() {},
+    _confirmLocaleReload: StyleManager.prototype._confirmLocaleReload,
   };
   StyleManager.prototype._initLocaleSelector.call(shell);
   return {
-    choose: (locale) => shell._chooseLocale(locale),
-    reloads,
+    shell,
+    document,
     addresses,
+    reloads,
     stored,
+    prompts,
+    confirm: (value) => {
+      confirmed = value;
+    },
+    choose(code) {
+      document.querySelector('.locale-picker-button').click();
+      document
+        .querySelector(`.locale-picker-option[data-locale="${code}"]`)
+        .click();
+    },
     restore() {
-      shell._lifetime.destroy();
-      useLocaleStore(applicationPinia()).publishPicker(null);
-      Object.assign(globalThis, previous);
+      shell._localePicker?.destroy();
+      for (const unregister of shell._unsavedWorkChecks ?? []) unregister();
+      for (const key of keys) {
+        const descriptor = previous.get(key);
+        if (descriptor) Object.defineProperty(globalThis, key, descriptor);
+        else delete globalThis[key];
+      }
       setLocale('en');
+      window.happyDOM.abort();
     },
   };
 }
 
-test('another language applies in place, is stored and leaves the address', async () => {
-  const view = renderSwitch();
-  const heard = [];
-  const off = onLocaleChange(() => heard.push(getLocale()));
+test('choosing a language stores it and reloads with the current view preserved', () => {
+  const view = fixture();
   try {
-    assert.equal(view.choose('es'), 'switched');
-    assert.equal(getLocale(), 'es');
-    assert.deepEqual(heard, ['es'], 'owners word their text again');
-    assert.deepEqual(view.reloads, [], 'no reload');
-    assert.equal(view.stored.at(-1)[1], 'es');
-    assert.deepEqual(view.addresses, ['https://gev.example/#v=2']);
-    const picker = useLocaleStore(applicationPinia()).picker;
-    assert.equal(picker.current, 'es');
-    assert.equal(picker.focus, true, 'the redrawn picker keeps focus');
-    await nextTick();
-    assert.equal(
-      useLocaleStore(applicationPinia()).picker.focus,
-      false,
-      'only as it mounts',
-    );
+    view.choose('es');
+    assert.deepEqual(view.stored, [[LOCALE_STORAGE_KEY, 'es']]);
+    assert.deepEqual(view.addresses, ['https://example.org/?view=map#scene']);
+    assert.deepEqual(view.reloads, [['reload']]);
+    assert.equal(getLocale(), 'en', 'the new locale applies on the next boot');
   } finally {
-    off();
     view.restore();
   }
 });
 
-test('the language already active changes nothing', () => {
-  const view = renderSwitch();
+test('the active language does not trigger a reload', () => {
+  const view = fixture();
   try {
-    assert.equal(view.choose('en'), 'unchanged');
+    view.choose('en');
     assert.deepEqual(view.stored, []);
-    assert.deepEqual(view.addresses, []);
     assert.deepEqual(view.reloads, []);
+    assert.equal(view.shell._chooseLocale('en'), 'unchanged');
   } finally {
     view.restore();
   }
 });
 
-test('a host without Core locales shows no picker; otherwise the shell publishes one', () => {
-  const store = useLocaleStore(applicationPinia());
-  store.publishPicker(null);
-  const disabled = {
-    services: {},
-    _localePickerEnabled: false,
-    _lifetime: new UiLifetime(),
-  };
-  const chosen = [];
-  const enabled = {
-    services: {},
-    _lifetime: new UiLifetime(),
-    _publishLocalePicker: StyleManager.prototype._publishLocalePicker,
-    _chooseLocale: (locale) => chosen.push(locale),
-  };
+test('unsaved work can cancel the language change', () => {
+  const view = fixture();
+  const unregister = registerUnsavedWork(() => 'unfinished draft');
   try {
-    StyleManager.prototype._initLocaleSelector.call(disabled);
-    assert.equal(store.picker, null);
-    StyleManager.prototype._initLocaleSelector.call(enabled);
-    assert.equal(store.picker.current, 'en');
-    assert.equal(store.picker.focus, false);
-    store.picker.onSelect('fr');
-    assert.deepEqual(chosen, ['fr']);
+    view.confirm(false);
+    assert.equal(view.shell._chooseLocale('fr'), 'declined');
+    assert.equal(view.prompts.length, 1);
+    assert.match(view.prompts[0], /unfinished draft/);
+    assert.deepEqual(view.stored, []);
+    assert.deepEqual(view.reloads, []);
+    view.confirm(true);
+    assert.equal(view.shell._chooseLocale('fr'), 'switched');
+    assert.deepEqual(view.stored, [[LOCALE_STORAGE_KEY, 'fr']]);
   } finally {
-    store.publishPicker(null);
-    disabled._lifetime.destroy();
-    enabled._lifetime.destroy();
+    unregister();
+    view.restore();
+  }
+});
+
+test('a host without a picker root mounts no picker', () => {
+  const view = fixture({ mounted: false });
+  try {
+    assert.equal(view.shell._localePicker, undefined);
+    assert.equal(view.document.querySelector('.locale-picker-button'), null);
+  } finally {
+    view.restore();
   }
 });
