@@ -22,6 +22,7 @@ jobs:
           persist-credentials: false
       - run: python3 -m unittest discover -s scripts -p 'test_check_committed_secrets.py'
       - run: python3 scripts/check_committed_secrets.py
+      - run: node --test scripts/test-check-build-secrets.mjs
 
   verify:
     name: Node ${{ matrix.node }}
@@ -63,11 +64,22 @@ jobs:
         if: github.event_name == 'pull_request'
         run: npm run layer-token:check -- --base-ref origin/main
 
+      - name: Check production bundles for private credential leaks
+        env:
+          PANORAMA_SECRET_CANARY: PANORAMA_CI_PRIVATE_CANARY_6f97d1
+          OPENAI_API_KEY: PANORAMA_CI_PRIVATE_CANARY_6f97d1
+          GEMINI_API_KEY: PANORAMA_CI_PRIVATE_CANARY_6f97d1
+          GOOGLE_MAPS_SERVER_API_KEY: PANORAMA_CI_PRIVATE_CANARY_6f97d1
+          OPENSKY_CLIENT_SECRET: PANORAMA_CI_PRIVATE_CANARY_6f97d1
+          LL2_API_TOKEN: PANORAMA_CI_PRIVATE_CANARY_6f97d1
+          AISSTREAM_API_KEY: PANORAMA_CI_PRIVATE_CANARY_6f97d1
+        run: |
+          npm run build
+          npm run build:panel
+          node scripts/check-build-secrets.mjs
+
       - name: Run unit tests
         run: npm test
-
-      - name: Build production bundle
-        run: npm run build
 
   street-level-browser:
     # Hermetic: every Mapillary request is answered from fixtures, so the
