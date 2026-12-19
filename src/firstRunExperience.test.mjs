@@ -783,7 +783,7 @@ test('markup, startup ordering and accessibility remain pinned', async () => {
 
   assert.match(
     html,
-    /id="first-run-launcher" role="dialog"[^>]*aria-labelledby="first-run-title"[^>]*hidden/,
+    /id="first-run-launcher"\s+role="dialog"[^>]*aria-labelledby="first-run-title"[^>]*hidden/,
   );
   assert.equal((html.match(/data-first-run-choice=/g) || []).length, 4);
   assert.match(
@@ -798,24 +798,19 @@ test('markup, startup ordering and accessibility remain pinned', async () => {
   const envTile = html.slice(
     html.indexOf('data-first-run-choice="environmental"'),
   );
-  const visible = envTile.slice(
-    envTile.indexOf('<small>'),
-    envTile.indexOf('</small>'),
-  );
+  const visible = envTile.match(/<small\b[^>]*>([\s\S]*?)<\/small>/)?.[1] || '';
   assert.match(visible, /earthquakes/i);
-  assert.match(
-    visible,
-    /fires?/i,
-    'the tile must promise the fires it enables',
-  );
+  assert.match(visible, /fires?/i);
 
-  // The card's one persuasive line is OWNER-AUTHORED and pinned verbatim,
-  // unspaced em dash included. This is copy, not prose to be improved in a
-  // passing edit — changing it needs the owner, not a nicer-sounding rewrite.
+  // The description is translated at initialization.
+  const launcher = fs.readFileSync(
+    new URL('./firstRunExperience.js', import.meta.url),
+    'utf8',
+  );
+  assert.ok(html.includes('id="first-run-description"'));
   assert.ok(
-    html.includes(
-      '<p id="first-run-description">It feels like a forbidden cockpit' +
-        '—then you realize the sources are public and the data is real.</p>',
+    launcher.includes(
+      'It feels like a forbidden cockpit—then you realize the sources are public and the data is real.',
     ),
     'the owner-authored first-run line must ship exactly as written',
   );
