@@ -260,12 +260,29 @@ test('choosing the current language changes nothing; another switches', () => {
   const calls = [];
   const actions = {
     current: 'ru',
+    confirmSwitch: () => {
+      calls.push('confirm');
+      return true;
+    },
     switchLocale: (locale) => calls.push(`switch:${locale}`),
   };
   assert.equal(applyLocaleChoice('ru', actions), 'unchanged');
   assert.deepEqual(calls, []);
   assert.equal(applyLocaleChoice('es', actions), 'switched');
-  assert.deepEqual(calls, ['switch:es']);
+  assert.deepEqual(calls, ['confirm', 'switch:es']);
+});
+
+test('declining a language change preserves the current session', () => {
+  const calls = [];
+  assert.equal(
+    applyLocaleChoice('es', {
+      current: 'ru',
+      confirmSwitch: () => false,
+      switchLocale: (locale) => calls.push(locale),
+    }),
+    'declined',
+  );
+  assert.deepEqual(calls, []);
 });
 
 test('navigation keys move without wrapping', () => {
