@@ -77,16 +77,14 @@ test('the documented outcomes hold: default, stored open, stored shut, and a sha
   // against the code that decides them.
   const { PanelPositionControls } =
     await import('../ui/panelPositionControls.js');
-  const { presentPanelLocally } = await import('../testSupport/panelState.mjs');
-  const { readPanelState } = await import('../ui/rail/panelState.js');
   const html = await readFile(
-    path.join(root, 'src/ui/views/panels/CctvPanel.vue'),
+    path.join(root, 'src/ui/templates/layer-panels.html'),
     'utf8',
   );
   assert.match(
     html,
-    /<RailPanel id="cctv-panel"[^>]*\bstart-collapsed\b/,
-    'the CCTV panel starts collapsed in the markup',
+    /id="cctv-panel" class="[^"]*\bcollapsed\b/,
+    'the panel starts collapsed in the markup',
   );
 
   const saved = {
@@ -95,6 +93,7 @@ test('the documented outcomes hold: default, stored open, stored shut, and a sha
   };
   const classes = new Set(['panel-collapsible', 'collapsed']);
   const panel = {
+    dataset: {},
     classList: {
       contains: (name) => classes.has(name),
       toggle: (name, active) =>
@@ -112,8 +111,7 @@ test('the documented outcomes hold: default, stored open, stored shut, and a sha
   };
   try {
     const controls = new PanelPositionControls({
-      presentPanel: presentPanelLocally,
-      shownPanel: readPanelState,
+      syncPanelCollapseButton: () => {},
       layoutRightPanels: () => {},
       syncCctvPanelViewport: () => {},
       showToast: () => {},
@@ -138,7 +136,10 @@ test('the documented outcomes hold: default, stored open, stored shut, and a sha
     // restores with allowStored false, and the stored value is not consulted.
     // This is why the console workaround is documented for ordinary loads only.
     store.set('godsEyeView.v6.panelCollapsed.cctv-panel', '0');
+    // A shared view has already set the panel's presentation state.
+    classes.add('collapsed');
     controls._restorePanelCollapsedState('cctv-panel', { allowStored: false });
+    assert.equal(panel.dataset.collapsedPreference, 'share');
     assert.equal(
       classes.has('collapsed'),
       true,
