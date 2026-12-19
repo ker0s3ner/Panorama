@@ -4,29 +4,28 @@ import test from 'node:test';
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
 
-// The rail's measuring pass lifts these panel scrollers to their natural
-// height, which clamps their scroll offset to zero. Only scrollers tagged
-// `data-rail-scroller` get their offset restored afterwards, so every lifted
-// scroller must carry the tag or a layout pass snaps it back to the top.
-test('every scroller the rail measuring pass lifts restores its scroll offset', () => {
+// The measuring pass lifts these scrollers' max heights. They must be
+// registered so their scroll positions can be restored after measurement.
+test('every scroller lifted by rail measurement is registered for restoration', () => {
   const css = read('./styles/layers.css');
-  const templates = [
-    read('./views/ContextView.vue'),
-    read('./views/LayerPanelsView.vue'),
-    read('./views/panels/CctvPanel.vue'),
-    read('./views/panels/StreetLevelPanel.vue'),
-  ].join('\n');
+  const templates = ['context', 'layer-panels', 'display-controls']
+    .map((name) => read(`./templates/${name}.html`)).join('\n');
   const lifted = [
     ...css.matchAll(
       /#right-context-rail\[data-rail-measuring\]\s*>\s*\[data-panel-id\]:not\(\.collapsed\)\s*>\s*\.([a-z-]+)/g,
     ),
   ].map((match) => match[1]);
-  assert.ok(lifted.length > 0, 'measuring CSS lists lifted scrollers');
+  // This nested list also loses its height limit during measurement.
+  assert.match(css, /#right-context-rail\[data-rail-measuring\] \.space-mission-roster-list/);
+  lifted.push('space-mission-roster-list');
+  assert.ok(lifted.length >= 6, 'measuring CSS lists the lifted scrollers');
+  const tags = [...templates.matchAll(/<[^>]+>/g)].map(([tag]) => tag);
   for (const className of lifted) {
-    const tag = templates.match(
-      new RegExp(`<div class="${className}"[^>]*>`),
-    )?.[0];
-    if (!tag) continue;
-    assert.match(tag, /data-rail-scroller/, `${className} restores its scroll`);
+    const matches = tags.filter((tag) =>
+      /class="([^"]+)"/.exec(tag)?.[1].split(/\s+/).includes(className),
+    );
+    assert.ok(matches.length, `${className} exists in the current templates`);
+    for (const tag of matches)
+      assert.match(tag, /\bdata-rail-scroller\b/, `${className} restores its scroll`);
   }
 });
