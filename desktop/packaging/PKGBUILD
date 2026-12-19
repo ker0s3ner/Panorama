@@ -7,10 +7,20 @@ url='https://github.com/ker0s3ner/Panorama'
 license=('MIT')
 options=('!debug')
 depends=('qt6-base' 'qt6-webengine')
-source=('panorama-desktop' 'panorama.desktop')
-sha256sums=('SKIP' 'SKIP')
+makedepends=('cmake' 'ninja')
+source=("$pkgname-$pkgver.tar.gz")
+sha256sums=('SKIP')
+
+build() {
+  cmake -S "$srcdir/$pkgname-$pkgver" -B "$srcdir/build" -G Ninja \
+    -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
+  cmake --build "$srcdir/build"
+}
+
+check() {
+  ctest --test-dir "$srcdir/build" --output-on-failure
+}
 
 package() {
-  install -Dm755 "$srcdir/panorama-desktop" "$pkgdir/usr/bin/panorama-desktop"
-  install -Dm644 "$srcdir/panorama.desktop" "$pkgdir/usr/share/applications/panorama.desktop"
+  DESTDIR="$pkgdir" cmake --install "$srcdir/build"
 }

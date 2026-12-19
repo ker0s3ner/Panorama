@@ -47,9 +47,6 @@ jobs:
           - name: Windows installer
             runner: windows-2022
             qt-arch: win64_msvc2022_64
-          - name: Debian package
-            runner: ubuntu-24.04
-            qt-arch: linux_gcc_64
     steps:
       - uses: actions/checkout@v4
       - name: Install Qt
@@ -98,10 +95,32 @@ jobs:
           path: artifacts/*
           if-no-files-found: error
 
+  debian-package:
+    name: Debian package
+    runs-on: ubuntu-24.04
+    container: ubuntu:24.04
+    steps:
+      - name: Install distribution Qt and build tools
+        run: |
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y ca-certificates git file cmake ninja-build g++ dpkg-dev qt6-base-dev qt6-webengine-dev
+      - uses: actions/checkout@v4
+      - name: Build and test against distribution Qt
+        run: |
+          cmake -S desktop -B build-desktop -G Ninja -DCMAKE_BUILD_TYPE=Release
+          cmake --build build-desktop
+          ctest --test-dir build-desktop --output-on-failure
+          cpack --config build-desktop/CPackConfig.cmake -B build-desktop
+      - uses: actions/upload-artifact@v4
+        with:
+          name: panorama-Debian-package
+          path: build-desktop/*.deb
+          if-no-files-found: error
+
   release:
     name: Publish desktop packages
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [native, arch-package, release-validation]
+    needs: [native, debian-package, arch-package, release-validation]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -128,29 +147,24 @@ jobs:
   arch-package:
     name: Arch Linux package
     runs-on: ubuntu-24.04
-    needs: native
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with:
-          name: panorama-Debian package
-          path: arch-input
-      - name: Package for Arch Linux
+      - name: Build against Arch Qt
         run: |
           mkdir -p arch-work/src arch-work/pkg
-          cp arch-input/panorama-desktop arch-work/src/
+          version=$(python3 -c 'import json; print(json.load(open("package.json"))["version"])')
+          git archive --prefix="panorama-desktop-$version/" HEAD:desktop | gzip > "arch-work/src/panorama-desktop-$version.tar.gz"
           cp desktop/packaging/PKGBUILD arch-work/src/
-          cp desktop/packaging/panorama.desktop arch-work/src/
-          python3 -c 'from pathlib import Path; import hashlib; d=Path("arch-work/src"); p=d/"PKGBUILD"; sums=[hashlib.sha256((d/n).read_bytes()).hexdigest() for n in ("panorama-desktop", "panorama.desktop")]; p.write_text(p.read_text().replace("sha256sums=(\x27SKIP\x27 \x27SKIP\x27)", "sha256sums=(" + " ".join(sums) + ")"))'
-          docker run --rm --privileged \
+          python3 -c 'from pathlib import Path; import hashlib; d=Path("arch-work/src"); p=d/"PKGBUILD"; archive=next(d.glob("*.tar.gz")); p.write_text(p.read_text().replace("sha256sums=(\x27SKIP\x27)", "sha256sums=(\x27" + hashlib.sha256(archive.read_bytes()).hexdigest() + "\x27)"))'
+          docker run --rm \
             -v "$PWD/arch-work/src:/work/src" \
             -v "$PWD/arch-work/pkg:/work/pkg" \
             archlinux:base-devel bash -lc '
-              pacman -Syu --noconfirm --needed qt6-webengine qt6-base zstd sudo
+              pacman -Syu --noconfirm --needed qt6-webengine qt6-base cmake ninja zstd
               useradd -m builder
               chown -R builder:builder /work
               cd /work/src
-              su builder -c "makepkg --noconfirm --cleanbuild --syncdeps"
+              su builder -c "makepkg --noconfirm --cleanbuild"
               cp ./*.pkg.tar.zst /work/pkg/
             '
       - uses: actions/upload-artifact@v4
