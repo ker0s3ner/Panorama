@@ -6,6 +6,10 @@ on:
     paths:
       - "site/**"
       - "CHANGELOG.md"
+      - "changelog.d/**"
+      - "scripts/build-pages.mjs"
+      - "scripts/test-build-pages.mjs"
+      - "scripts/assemble-changelog.mjs"
       - "scripts/check-pages.mjs"
       - ".github/workflows/pages.yml"
   workflow_dispatch:
@@ -25,8 +29,10 @@ jobs:
       pages: write
     steps:
       - uses: actions/checkout@v4
+      - name: Test Pages generation
+        run: node --test scripts/test-build-pages.mjs
       - name: Include current release notes
-        run: cp CHANGELOG.md site/CHANGELOG.md
+        run: node scripts/build-pages.mjs
       - name: Validate published site
         run: node scripts/check-pages.mjs
       - uses: actions/configure-pages@v5
