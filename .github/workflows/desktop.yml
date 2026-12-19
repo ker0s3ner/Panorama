@@ -12,6 +12,8 @@ on:
       - 'scripts/publish_desktop_release.py'
       - 'scripts/test_publish_desktop_release.py'
       - 'scripts/test_desktop_branding.py'
+      - 'scripts/signing/**'
+      - 'scripts/test_desktop_signing.py'
       - '.github/workflows/desktop.yml'
   pull_request:
     paths:
@@ -22,6 +24,8 @@ on:
       - 'scripts/publish_desktop_release.py'
       - 'scripts/test_publish_desktop_release.py'
       - 'scripts/test_desktop_branding.py'
+      - 'scripts/signing/**'
+      - 'scripts/test_desktop_signing.py'
       - '.github/workflows/desktop.yml'
   workflow_dispatch:
 
@@ -37,11 +41,14 @@ jobs:
       - run: python3 -m unittest discover -s scripts -p 'test_prepare_desktop_release.py'
       - run: python3 -m unittest discover -s scripts -p 'test_publish_desktop_release.py'
       - run: python3 -m unittest discover -s scripts -p 'test_desktop_branding.py'
+      - run: python3 -m unittest discover -s scripts -p 'test_desktop_signing.py'
 
   native:
     name: ${{ matrix.name }}
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 45
+    timeout-minutes: 90
+    env:
+      SIGN_DESKTOP: ${{ startsWith(github.ref, 'refs/tags/v') && vars.DESKTOP_SIGNING_ENABLED == 'true' && 'true' || 'false' }}
     strategy:
       fail-fast: false
       matrix:
@@ -75,21 +82,68 @@ jobs:
         run: cmake --build build-desktop --config Release --parallel 2
       - name: Test desktop settings
         run: ctest --test-dir build-desktop -C Release --output-on-failure
+      - name: Prepare macOS signing keychain
+        if: runner.os == 'macOS' && env.SIGN_DESKTOP == 'true'
+        env:
+          MAC_APP_P12_BASE64: ${{ secrets.MAC_APP_P12_BASE64 }}
+          MAC_APP_P12_PASSWORD: ${{ secrets.MAC_APP_P12_PASSWORD }}
+          MAC_INSTALLER_P12_BASE64: ${{ secrets.MAC_INSTALLER_P12_BASE64 }}
+          MAC_INSTALLER_P12_PASSWORD: ${{ secrets.MAC_INSTALLER_P12_PASSWORD }}
+        run: bash scripts/signing/macos-keychain.sh
       - name: Bundle Qt on macOS
-        if: runner.os == 'macOS'
+        if: runner.os == 'macOS' && env.SIGN_DESKTOP != 'true'
         run: macdeployqt build-desktop/panorama-desktop.app -always-overwrite
+      - name: Bundle and sign Qt on macOS
+        if: runner.os == 'macOS' && env.SIGN_DESKTOP == 'true'
+        env:
+          MAC_APP_IDENTITY: ${{ vars.MAC_APP_IDENTITY }}
+        run: |
+          : "${MAC_APP_IDENTITY:?}"
+          macdeployqt build-desktop/panorama-desktop.app -always-overwrite "-sign-for-notarization=$MAC_APP_IDENTITY"
+          codesign --verify --deep --strict build-desktop/panorama-desktop.app
       - name: Bundle Qt on Windows
         if: runner.os == 'Windows'
         shell: pwsh
         run: windeployqt --release --dir build-desktop/deploy build-desktop/Release/panorama-desktop.exe
+      - name: Sign Windows application
+        if: runner.os == 'Windows' && env.SIGN_DESKTOP == 'true'
+        shell: pwsh
+        env:
+          WINDOWS_CERT_PFX_BASE64: ${{ secrets.WINDOWS_CERT_PFX_BASE64 }}
+          WINDOWS_CERT_PASSWORD: ${{ secrets.WINDOWS_CERT_PASSWORD }}
+        run: ./scripts/signing/windows-sign.ps1 -File build-desktop/Release/panorama-desktop.exe
       - name: Build installer
         if: runner.os != 'macOS'
         run: cpack --config build-desktop/CPackConfig.cmake -B build-desktop --verbose
       - name: Build macOS installer
-        if: runner.os == 'macOS'
+        if: runner.os == 'macOS' && env.SIGN_DESKTOP != 'true'
         run: |
           mkdir -p artifacts
           productbuild --component build-desktop/panorama-desktop.app /Applications artifacts/Panorama-${{ matrix.runner }}.pkg
+      - name: Sign and notarize macOS installer
+        if: runner.os == 'macOS' && env.SIGN_DESKTOP == 'true'
+        env:
+          MAC_INSTALLER_IDENTITY: ${{ vars.MAC_INSTALLER_IDENTITY }}
+          MAC_NOTARY_KEY_BASE64: ${{ secrets.MAC_NOTARY_KEY_BASE64 }}
+          MAC_NOTARY_KEY_ID: ${{ secrets.MAC_NOTARY_KEY_ID }}
+          MAC_NOTARY_ISSUER: ${{ secrets.MAC_NOTARY_ISSUER }}
+        run: |
+          : "${MAC_INSTALLER_IDENTITY:?}"
+          mkdir -p artifacts
+          package="artifacts/Panorama-${{ matrix.runner }}.pkg"
+          productbuild --keychain "$RUNNER_TEMP/panorama-signing.keychain-db" --sign "$MAC_INSTALLER_IDENTITY" \
+            --component build-desktop/panorama-desktop.app /Applications "$package"
+          bash scripts/signing/macos-notarize.sh "$package"
+      - name: Sign Windows installer
+        if: runner.os == 'Windows' && env.SIGN_DESKTOP == 'true'
+        shell: pwsh
+        env:
+          WINDOWS_CERT_PFX_BASE64: ${{ secrets.WINDOWS_CERT_PFX_BASE64 }}
+          WINDOWS_CERT_PASSWORD: ${{ secrets.WINDOWS_CERT_PASSWORD }}
+        run: |
+          $installers = @(Get-ChildItem build-desktop/*.exe)
+          if ($installers.Count -ne 1) { throw 'Expected exactly one Windows installer' }
+          ./scripts/signing/windows-sign.ps1 -File $installers[0].FullName
       - name: Collect deliverables
         shell: bash
         run: |
@@ -102,6 +156,12 @@ jobs:
           name: panorama-${{ matrix.name }}
           path: artifacts/*
           if-no-files-found: error
+      - name: Remove temporary signing keychain
+        if: always() && runner.os == 'macOS' && env.SIGN_DESKTOP == 'true'
+        run: |
+          if [ -e "$RUNNER_TEMP/panorama-signing.keychain-db" ]; then
+            security delete-keychain "$RUNNER_TEMP/panorama-signing.keychain-db"
+          fi
 
   debian-package:
     name: Debian package
