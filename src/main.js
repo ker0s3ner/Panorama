@@ -1,20 +1,36 @@
 import { createStandaloneApplication } from './standalone/application.js';
+import { loadClientConfig } from './standalone/clientConfig.js';
+import { createMapillarySource } from './layers/streetLevel/providers/mapillary/source.js';
 import { describeError } from './standalone/errors.js';
 import { t } from './i18n/index.js';
 
 // The Vite boundary exposes only undefined, null, or a validated URL.
 const photonSetting = import.meta.env.PHOTON_URL;
+let application;
 
-const application = createStandaloneApplication({
-  googleApiKey: import.meta.env.GOOGLE_MAPS_API_KEY,
-  cesiumToken: import.meta.env.CESIUM_ION_TOKEN,
-  geospatial:
-    photonSetting === undefined ? {} : { endpoints: { photon: photonSetting } },
-  allowQaRegistration: import.meta.env.DEV,
-});
+async function startApplication() {
+  const configPath =
+    import.meta.env.BASE_URL === '/panel/'
+      ? '/panel/client-config.json'
+      : '/api/client-config';
+  const config = await loadClientConfig(globalThis.fetch, configPath);
+  application = createStandaloneApplication({
+    googleApiKey: config.googleApiKey,
+    cesiumToken: config.cesiumToken,
+    sources: {
+      mapillary: createMapillarySource({ token: config.mapillaryToken || '' }),
+    },
+    geospatial:
+      photonSetting === undefined
+        ? {}
+        : { endpoints: { photon: photonSetting } },
+    allowQaRegistration: import.meta.env.DEV,
+  });
+  await application.start();
+}
 
-application.start().catch((error) => {
-  console.error("God's Eye View initialization failed:", error);
+startApplication().catch((error) => {
+  console.error('Panorama initialization failed:', error);
   const loaderStatus = document.querySelector('#loading-screen .loader-status');
   loaderStatus.textContent = t('Error: {message}', {
     message: describeError(error),

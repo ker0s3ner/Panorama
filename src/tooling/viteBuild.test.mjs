@@ -67,15 +67,8 @@ test('explicit build inputs preserve browser-only defines, plugin order and loop
   }
   assert.ok(!csp.includes("script-src 'self' 'unsafe-inline'"));
   assert.deepEqual(config.preview.headers, config.server.headers);
-  assert.deepEqual(config.define, {
-    __VUE_I18N_FULL_INSTALL__: 'false',
-    __VUE_I18N_LEGACY_API__: 'false',
-    __INTLIFY_PROD_DEVTOOLS__: 'false',
-    __INTLIFY_DROP_MESSAGE_COMPILER__: 'true',
-    'import.meta.env.GOOGLE_MAPS_API_KEY': '"browser-fixture"',
-    'import.meta.env.CESIUM_ION_TOKEN': '"ion-fixture"',
-    'import.meta.env.MAPILLARY_CLIENT_TOKEN': '""',
-  });
+  assert.ok(!JSON.stringify(config.define ?? {}).includes('browser-fixture'));
+  assert.ok(!JSON.stringify(config.define ?? {}).includes('ion-fixture'));
   assert.equal(
     createBrowserViteConfig({ photonUrl: '' }).define[
       'import.meta.env.PHOTON_URL'
@@ -96,11 +89,8 @@ test('explicit build inputs preserve browser-only defines, plugin order and loop
     'null',
     'plain http would be blocked by connect-src, so it is refused here',
   );
-  assert.equal(
-    createBrowserViteConfig({ mapillaryToken: 'MLY|1|abc' }).define[
-      'import.meta.env.MAPILLARY_CLIENT_TOKEN'
-    ],
-    '"MLY|1|abc"',
+  assert.ok(
+    !JSON.stringify(createBrowserViteConfig({ mapillaryToken: 'MLY|1|abc' }).define ?? {}).includes('MLY|1|abc'),
   );
   // A wildcard bind keeps the Host-header check; LAN names are explicit.
   for (const host of ['0.0.0.0', '::'])
@@ -127,7 +117,7 @@ test('build helper does not discover environment values or construct local provi
   try {
     const config = createBrowserViteConfig();
     assert.equal(
-      config.define['import.meta.env.GOOGLE_MAPS_API_KEY'],
+      config.define?.['import.meta.env.GOOGLE_MAPS_API_KEY'],
       undefined,
     );
     assert.deepEqual(

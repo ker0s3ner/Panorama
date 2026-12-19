@@ -122,10 +122,10 @@ test('every Google route selects the intended key and keeps it out of responses'
   }
 });
 
-test('browser defines contain the browser key and exclude the server key', () => {
+test('build defines contain neither browser nor server keys', () => {
   withKeys({ server: 'server-secret', browser: 'browser-public' }, () => {
-    const defines = config({ mode: 'test' }).define;
-    assert.equal(defines['import.meta.env.GOOGLE_MAPS_API_KEY'], '"browser-public"');
+    const defines = config({ mode: 'test' }).define || {};
+    assert.ok(!JSON.stringify(defines).includes('browser-public'));
     assert.ok(!JSON.stringify(defines).includes('server-secret'));
     assert.ok(!Object.keys(defines).some((key) => key.includes('SERVER_API_KEY')));
   });
