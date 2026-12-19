@@ -2,9 +2,9 @@ import { formatUtcDayMonth, t } from '../i18n/index.js';
 import { createRailCards } from './railCards.js';
 import { createRailTimeline, utcClock } from './railTimeline.js';
 
-// Remounting controls must not reopen a panel the user already collapsed.
-const appearedDocuments = new WeakSet();
-const openDocuments = new WeakMap();
+// Preserve each panel’s state across remounts.
+const appearedPanels = new WeakSet();
+const openPanels = new WeakMap();
 const ORDER = [
   'weather-cyclones',
   'wind',
@@ -93,11 +93,12 @@ export function createWeatherPanel({
   container.appendChild(root);
   const panel = container.closest?.('#weather-panel');
   const count = panel?.querySelector('#weather-panel-count');
+  const stateKey = panel || container;
   let entries = [];
   let destroyed = false;
   let previousIds = null;
   let hasAppeared = false;
-  let openId = openDocuments.get(document) || null;
+  let openId = openPanels.get(stateKey) || null;
   // Open card as last shown; null until cards are on screen.
   let shownOpenId = null;
   const timeline = createRailTimeline({
@@ -118,7 +119,7 @@ export function createWeatherPanel({
     onParams: (id, params) => setLayerParams(id, params, { origin: 'user' }),
     onOpen: (id) => {
       openId = id;
-      openDocuments.set(document, id);
+      openPanels.set(stateKey, id);
       render();
     },
   };
@@ -215,6 +216,7 @@ export function createWeatherPanel({
           colors: legend.map(({ color }) => color),
           labels: legend.map(({ label }) => label),
           units: categorical ? '' : summary.units,
+          unitsVerbatim: summary.unitsVerbatim,
           zeroIndex: legend.findIndex(({ label }) => label === '0'),
         },
       };
@@ -260,8 +262,8 @@ export function createWeatherPanel({
     set(root, 'hidden', hidden);
     if (count) set(count, 'textContent', String(active.length));
     if (panel) set(panel, 'hidden', hidden);
-    if (!hidden && panel && !appearedDocuments.has(document)) {
-      appearedDocuments.add(document);
+    if (!hidden && panel && !appearedPanels.has(stateKey)) {
+      appearedPanels.add(stateKey);
       // First appearance opens the panel unless a stored or shared collapse
       // choice exists (marked by the panel chrome when it restored the state).
       const preference = panel.dataset?.collapsedPreference;
@@ -284,7 +286,7 @@ export function createWeatherPanel({
         previousIds && entries.filter(({ id }) => !previousIds.has(id));
       if (hasAppeared && added?.length) {
         openId = added.at(-1).id;
-        openDocuments.set(document, openId);
+        openPanels.set(stateKey, openId);
       } else if (ids.size && !ids.has(openId)) {
         openId =
           (!hasAppeared &&
