@@ -381,6 +381,7 @@ export function initFirstRunExperience({
 
   const status = root.querySelector('[data-first-run-status]');
   const suppressBox = root.querySelector('[data-first-run-suppress]');
+  const dismissButton = root.querySelector('[data-first-run-dismiss]');
   const buttons = [...root.querySelectorAll('[data-first-run-choice]')];
   const defaultStatus = status?.textContent || '';
   let busy = false;
@@ -548,6 +549,7 @@ export function initFirstRunExperience({
 
   for (const button of buttons) button.addEventListener('click', onChoice);
   suppressBox?.addEventListener('change', onSuppressChange);
+  dismissButton?.addEventListener('click', () => dismiss());
   // Capture phase: the app binds its own global hotkeys (including bare letters
   // that cycle detection and styles), and the launcher owns the keyboard first.
   keyboard.activate();
