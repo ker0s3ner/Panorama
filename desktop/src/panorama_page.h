@@ -7,6 +7,7 @@
 #include <QWidget>
 #include <QWebEngineNewWindowRequest>
 #include <QWebEnginePage>
+#include <QWebEngineProfile>
 #if QT_VERSION >= QT_VERSION_CHECK(6, 8, 0)
 #include <QWebEnginePermission>
 #endif
@@ -18,9 +19,9 @@
 class PanoramaPage : public QWebEnginePage {
  public:
   using OpenUrl = std::function<void(const QUrl &)>;
-  explicit PanoramaPage(QObject *parent = nullptr,
+  explicit PanoramaPage(QWebEngineProfile *profile, QObject *parent = nullptr,
                         OpenUrl openUrl = [](const QUrl &url) { QDesktopServices::openUrl(url); })
-      : QWebEnginePage(parent), openUrl_(std::move(openUrl)) {
+      : QWebEnginePage(profile, parent), openUrl_(std::move(openUrl)) {
     connect(this, &QWebEnginePage::newWindowRequested, this, [this](QWebEngineNewWindowRequest &request) {
       const auto url = request.requestedUrl();
       if (isSafeWebUrl(url)) openUrl_(url);

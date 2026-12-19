@@ -1,6 +1,7 @@
 #include "server_url.h"
 #include "download_handler.h"
 #include "panorama_page.h"
+#include "desktop_profile.h"
 
 #include <QApplication>
 #include <QDialog>
@@ -111,6 +112,9 @@ int main(int argc, char *argv[]) {
     serverUrl = setup.serverUrl();
   }
 
+  auto *profile = createDesktopProfile(
+      QStandardPaths::writableLocation(QStandardPaths::AppDataLocation),
+      QStandardPaths::writableLocation(QStandardPaths::CacheLocation), &app);
   QMainWindow window;
   window.setWindowTitle(QStringLiteral("Panorama"));
   window.resize(1500, 940);
@@ -131,7 +135,7 @@ int main(int argc, char *argv[]) {
   toolbarLayout->addWidget(settingsButton);
   layout->addWidget(toolbar);
   auto *web = new QWebEngineView;
-  auto *page = new PanoramaPage(web);
+  auto *page = new PanoramaPage(profile, web);
   page->setServer(QUrl(serverUrl));
   web->setPage(page);
   bindDownloads(web->page()->profile(), &window,
