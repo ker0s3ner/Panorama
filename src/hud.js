@@ -203,6 +203,8 @@ export class IntelHUD {
     this._summaryDirty = true;
     this._summaryRequest = null;
     this._lastSummarySignature = '';
+    this._lastAcceptedSummary = null;
+    this._summaryConfigured = null;
     this._summaryRevision = 0;
     // One-shot guards so the very first summary lands immediately instead of
     // waiting for the 15s interval tick: B) swap the "Awaiting telemetry..."
@@ -350,7 +352,8 @@ export class IntelHUD {
 
     // Camera-derived data — 4 updates/second (250ms)
     this._updateInterval = setInterval(() => {
-      if (!this._visible) return;
+      if (!this._visible || (document.hidden && !globalThis.GEV_EMBED_INLINE))
+        return;
       this._updateCameraData();
     }, 250);
 
@@ -803,6 +806,18 @@ export class IntelHUD {
     if (!force && !this._summaryDirty) return;
     if (this.summaryPolicy.canRequest?.() === false) return;
 
+    if (this._summaryConfigured === null && this.summaryService.configured) {
+      try {
+        this._summaryConfigured = await this.summaryService.configured();
+      } catch {
+        // An unavailable capability probe does not establish that the service is disabled.
+      }
+    }
+    if (this._summaryConfigured === false) {
+      this._setSummaryText(fallbackText, animate);
+      return;
+    }
+
     const revision = this._summaryRevision;
     // Every caller invokes this as `void this._updateSummary(...)`, so nothing
     // owns the returned promise — a rejection escaping from here lands as an
@@ -824,6 +839,8 @@ export class IntelHUD {
     const signature = JSON.stringify(context);
     if (!force && signature === this._lastSummarySignature) {
       this._summaryDirty = false;
+      if (this._lastAcceptedSummary)
+        this._setSummaryText(this._lastAcceptedSummary, animate);
       return;
     }
     if (this._summaryRequest) return;
@@ -842,18 +859,20 @@ export class IntelHUD {
       const data = response.data;
       if (revision !== this._summaryRevision) return;
       if (isHudSummaryUnconfigured(response.status, data)) {
+        this._summaryConfigured = false;
         this._setSummaryText(fallbackText, animate);
         return;
       }
       if (!response.ok || !data?.summary) {
         throw new Error(data?.error || `HTTP ${response.status}`);
       }
-      this._setSummaryText(
-        hudSummaryMatchesProvenance(data.summary, context.feedProvenance)
-          ? data.summary
-          : fallbackText,
-        animate,
-      );
+      this._lastAcceptedSummary = hudSummaryMatchesProvenance(
+        data.summary,
+        context.feedProvenance,
+      )
+        ? data.summary
+        : null;
+      this._setSummaryText(this._lastAcceptedSummary || fallbackText, animate);
     } catch (error) {
       if (error?.name !== 'AbortError') {
         console.warn('[HUD] AI summary unavailable:', error);

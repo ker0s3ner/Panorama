@@ -51,7 +51,11 @@ const CCTV_PACK_COUNTRIES = Object.freeze({
 function sourceCountry(source) {
   return (
     String(source.country || '').trim() ||
-    CCTV_PACK_COUNTRIES[String(source.pack || '').trim().toLowerCase()] ||
+    CCTV_PACK_COUNTRIES[
+      String(source.pack || '')
+        .trim()
+        .toLowerCase()
+    ] ||
     ''
   );
 }

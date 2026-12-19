@@ -5,10 +5,28 @@
 const KEY = 'gev.ops.settings.v1';
 
 export const MODELS = {
-  anthropic: { label: 'Anthropic', models: ['claude-sonnet-5-5', 'claude-opus-5-5', 'claude-haiku-5-5', 'claude-fable-5-1'] },
+  anthropic: {
+    label: 'Anthropic',
+    models: [
+      'claude-sonnet-5-5',
+      'claude-opus-5-5',
+      'claude-haiku-5-5',
+      'claude-fable-5-1',
+    ],
+  },
   openai: { label: 'OpenAI', models: ['gpt-4.1', 'gpt-4.1-mini', 'o4-mini'] },
-  openrouter: { label: 'OpenRouter', models: ['anthropic/claude-sonnet-5-5', 'openai/gpt-4.1', 'google/gemini-2.5-pro'] },
-  local: { label: 'Local (Ollama / LM Studio)', models: ['llama3.1', 'qwen2.5', 'mistral'] },
+  openrouter: {
+    label: 'OpenRouter',
+    models: [
+      'anthropic/claude-sonnet-5-5',
+      'openai/gpt-4.1',
+      'google/gemini-2.5-pro',
+    ],
+  },
+  local: {
+    label: 'Local (Ollama / LM Studio)',
+    models: ['llama3.1', 'qwen2.5', 'mistral'],
+  },
 };
 
 export const DEFAULTS = {
@@ -17,7 +35,12 @@ export const DEFAULTS = {
   borders: true,
   nearbyTraffic: true,
   disabledFeeds: [],
-  ai: { provider: 'anthropic', model: 'claude-sonnet-5-5', key: '', baseUrl: 'http://127.0.0.1:11434/v1' },
+  ai: {
+    provider: 'anthropic',
+    model: 'claude-sonnet-5-5',
+    key: '',
+    baseUrl: 'http://127.0.0.1:11434/v1',
+  },
 };
 
 export function loadSettings() {
@@ -37,7 +60,11 @@ export function saveSettings(s) {
   }
 }
 
-const esc = (v) => String(v ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const esc = (v) =>
+  String(v ?? '').replace(
+    /[&<>"]/g,
+    (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c],
+  );
 
 /** Run one prompt through the configured model. */
 export async function askAi(settings, { system, prompt }) {
@@ -48,7 +75,8 @@ export async function askAi(settings, { system, prompt }) {
     body: JSON.stringify({ provider, model, key, baseUrl, system, prompt }),
   });
   const body = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(body.error || `AI request failed (${res.status})`);
+  if (!res.ok)
+    throw new Error(body.error || `AI request failed (${res.status})`);
   return body.text;
 }
 
@@ -76,7 +104,12 @@ export function openSettings({ settings, sources, onChange }) {
           <section>
             <h3>AI analyst</h3>
             <p class="ops-note">Writes plain-language briefs from the incident, live context and options. Keys stay in this browser and are sent only to the provider you pick.</p>
-            <label>Provider<select data-k="provider">${Object.entries(MODELS).map(([k, v]) => `<option value="${k}"${k === s.ai.provider ? ' selected' : ''}>${v.label}</option>`).join('')}</select></label>
+            <label>Provider<select data-k="provider">${Object.entries(MODELS)
+              .map(
+                ([k, v]) =>
+                  `<option value="${k}"${k === s.ai.provider ? ' selected' : ''}>${v.label}</option>`,
+              )
+              .join('')}</select></label>
             <label>Model<input list="st-models" data-k="model" value="${esc(s.ai.model)}" spellcheck="false" /><datalist id="st-models">${prov.models.map((m) => `<option value="${esc(m)}">`).join('')}</datalist></label>
             ${s.ai.provider === 'local' ? `<label>Base URL<input data-k="baseUrl" value="${esc(s.ai.baseUrl)}" spellcheck="false" /></label>` : `<label>API key<input type="password" data-k="key" value="${esc(s.ai.key)}" placeholder="paste key" autocomplete="off" spellcheck="false" /></label>`}
             <button type="button" class="ops-cta" data-test>Test connection</button><span class="st-out" data-out></span>
@@ -104,7 +137,8 @@ export function openSettings({ settings, sources, onChange }) {
   document.body.append(host);
 
   host.addEventListener('click', async (e) => {
-    if (e.target === host || e.target.closest('[data-st-close]')) return host.remove();
+    if (e.target === host || e.target.closest('[data-st-close]'))
+      return host.remove();
     if (e.target.closest('[data-keys]')) {
       host.remove();
       document.getElementById('key-setup-chip')?.click();
@@ -113,7 +147,10 @@ export function openSettings({ settings, sources, onChange }) {
       const out = host.querySelector('[data-out]');
       out.textContent = 'Testing…';
       try {
-        const text = await askAi(s, { system: 'Reply with one short word.', prompt: 'Say ready.' });
+        const text = await askAi(s, {
+          system: 'Reply with one short word.',
+          prompt: 'Say ready.',
+        });
         out.textContent = `OK: ${text.slice(0, 40)}`;
       } catch (err) {
         out.textContent = err.message;
@@ -125,13 +162,16 @@ export function openSettings({ settings, sources, onChange }) {
     const k = t.dataset.k;
     if (t.dataset.feed) {
       const id = t.dataset.feed;
-      s.disabledFeeds = t.checked ? s.disabledFeeds.filter((x) => x !== id) : [...new Set([...s.disabledFeeds, id])];
+      s.disabledFeeds = t.checked
+        ? s.disabledFeeds.filter((x) => x !== id)
+        : [...new Set([...s.disabledFeeds, id])];
     } else if (k === 'provider') {
       s.ai.provider = t.value;
       s.ai.model = MODELS[t.value].models[0];
       commit();
       return render();
-    } else if (['model', 'key', 'baseUrl'].includes(k)) s.ai[k] = t.value.trim();
+    } else if (['model', 'key', 'baseUrl'].includes(k))
+      s.ai[k] = t.value.trim();
     else if (k === 'refreshMin') s.refreshMin = Number(t.value);
     else if (t.type === 'checkbox') s[k] = t.checked;
     else if (k) s[k] = t.value;

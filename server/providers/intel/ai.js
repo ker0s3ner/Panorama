@@ -31,23 +31,48 @@ async function callAnthropic({ model, key, system, prompt }, signal) {
   const r = await fetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
     signal,
-    headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
-    body: JSON.stringify({ model, max_tokens: MAX_OUT, system, messages: [{ role: 'user', content: prompt }] }),
+    headers: {
+      'x-api-key': key,
+      'anthropic-version': '2023-06-01',
+      'content-type': 'application/json',
+    },
+    body: JSON.stringify({
+      model,
+      max_tokens: MAX_OUT,
+      system,
+      messages: [{ role: 'user', content: prompt }],
+    }),
   });
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(j?.error?.message || `Anthropic ${r.status}`);
-  return (j.content || []).map((p) => p.text || '').join('').trim();
+  return (j.content || [])
+    .map((p) => p.text || '')
+    .join('')
+    .trim();
 }
 
-async function callOpenAiCompatible({ model, key, baseUrl, system, prompt }, signal) {
-  const base = String(baseUrl || 'https://api.openai.com/v1').replace(/\/+$/, '');
+async function callOpenAiCompatible(
+  { model, key, baseUrl, system, prompt },
+  signal,
+) {
+  const base = String(baseUrl || 'https://api.openai.com/v1').replace(
+    /\/+$/,
+    '',
+  );
   const r = await fetch(`${base}/chat/completions`, {
     method: 'POST',
     signal,
-    headers: { authorization: `Bearer ${key || 'none'}`, 'content-type': 'application/json' },
+    headers: {
+      authorization: `Bearer ${key || 'none'}`,
+      'content-type': 'application/json',
+    },
     body: JSON.stringify({
-      model, max_tokens: MAX_OUT,
-      messages: [{ role: 'system', content: system }, { role: 'user', content: prompt }],
+      model,
+      max_tokens: MAX_OUT,
+      messages: [
+        { role: 'system', content: system },
+        { role: 'user', content: prompt },
+      ],
     }),
   });
   const j = await r.json().catch(() => ({}));
@@ -68,21 +93,50 @@ export function intelAiProxy() {
           const key = String(p.key || '').slice(0, 400);
           const prompt = String(p.prompt || '').slice(0, 12000);
           const system = String(p.system || '').slice(0, 4000);
-          if (!model || !prompt) return send(res, 400, { error: 'model and prompt are required' });
+          if (!model || !prompt)
+            return send(res, 400, { error: 'model and prompt are required' });
           const local = provider === 'local';
-          if (!key && !local) return send(res, 400, { error: 'Add an API key in Settings → AI.' });
+          if (!key && !local)
+            return send(res, 400, {
+              error: 'Add an API key in Settings → AI.',
+            });
           const signal = AbortSignal.timeout(TIMEOUT_MS);
           let text;
-          if (provider === 'anthropic') text = await callAnthropic({ model, key, system, prompt }, signal);
-          else if (provider === 'openai') text = await callOpenAiCompatible({ model, key, system, prompt }, signal);
+          if (provider === 'anthropic')
+            text = await callAnthropic({ model, key, system, prompt }, signal);
+          else if (provider === 'openai')
+            text = await callOpenAiCompatible(
+              { model, key, system, prompt },
+              signal,
+            );
           else if (provider === 'openrouter')
-            text = await callOpenAiCompatible({ model, key, baseUrl: 'https://openrouter.ai/api/v1', system, prompt }, signal);
+            text = await callOpenAiCompatible(
+              {
+                model,
+                key,
+                baseUrl: 'https://openrouter.ai/api/v1',
+                system,
+                prompt,
+              },
+              signal,
+            );
           else if (local)
-            text = await callOpenAiCompatible({ model, key, baseUrl: p.baseUrl || 'http://127.0.0.1:11434/v1', system, prompt }, signal);
+            text = await callOpenAiCompatible(
+              {
+                model,
+                key,
+                baseUrl: p.baseUrl || 'http://127.0.0.1:11434/v1',
+                system,
+                prompt,
+              },
+              signal,
+            );
           else return send(res, 400, { error: 'unknown provider' });
           send(res, 200, { text });
         } catch (e) {
-          send(res, e?.code === 'BIG' ? 413 : 502, { error: String(e?.message || 'AI request failed').slice(0, 300) });
+          send(res, e?.code === 'BIG' ? 413 : 502, {
+            error: String(e?.message || 'AI request failed').slice(0, 300),
+          });
         }
       });
     },

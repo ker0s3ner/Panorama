@@ -95,6 +95,18 @@ test('an ordinary view keeps west < east', () => {
   assert.ok(bbox[0] < bbox[2]);
 });
 
+test('2D range checks use the camera position on the ellipsoid', () => {
+  const view = gridViewer([10, 10.001], [50, 50.001]);
+  view.scene.mode = Cesium.SceneMode.SCENE2D;
+  view.camera.positionCartographic = Cesium.Cartographic.fromDegrees(
+    10,
+    50,
+    1000,
+  );
+  view.camera.positionWC = new Cesium.Cartesian3(1000, 0, 0);
+  assert.ok(visibleBbox(view, { maxRange: 2000 }));
+});
+
 /** A pinhole viewer `agl` m above ground `ground` m up, looking north. */
 function pinhole({ lon, lat, ground, agl, pitch, w = 1600, h = 900 }) {
   return {
