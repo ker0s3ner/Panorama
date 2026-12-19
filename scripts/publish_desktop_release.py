@@ -46,7 +46,7 @@ def release_notes(tag, signed=False):
     return (
         f"Panorama desktop {tag}\n\n"
         "Choose the installer for your operating system and architecture.\n\n"
-        "- macOS Apple Silicon or Intel — open the matching `.pkg`.\n"
+        "- macOS Apple Silicon or Intel — open the universal `.pkg`.\n"
         "- Windows x64 — run the `.exe` installer.\n"
         "- Ubuntu 24.04 amd64 — install the `.deb` with your package manager.\n"
         "- Arch Linux x86_64 — install the `.pkg.tar.zst` with `pacman -U`.\n\n"

@@ -14,6 +14,8 @@ on:
       - 'scripts/test_desktop_branding.py'
       - 'scripts/signing/**'
       - 'scripts/test_desktop_signing.py'
+      - 'scripts/check_macos_universal.py'
+      - 'scripts/test_macos_universal.py'
       - '.github/workflows/desktop.yml'
   pull_request:
     paths:
@@ -26,6 +28,8 @@ on:
       - 'scripts/test_desktop_branding.py'
       - 'scripts/signing/**'
       - 'scripts/test_desktop_signing.py'
+      - 'scripts/check_macos_universal.py'
+      - 'scripts/test_macos_universal.py'
       - '.github/workflows/desktop.yml'
   workflow_dispatch:
 
@@ -42,6 +46,7 @@ jobs:
       - run: python3 -m unittest discover -s scripts -p 'test_publish_desktop_release.py'
       - run: python3 -m unittest discover -s scripts -p 'test_desktop_branding.py'
       - run: python3 -m unittest discover -s scripts -p 'test_desktop_signing.py'
+      - run: python3 -m unittest discover -s scripts -p 'test_macos_universal.py'
 
   native:
     name: ${{ matrix.name }}
@@ -53,10 +58,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - name: macOS Intel installer
-            runner: macos-15-intel
-            qt-arch: clang_64
-          - name: macOS Apple Silicon installer
+          - name: macOS universal installer
             runner: macos-15
             qt-arch: clang_64
           - name: Windows installer
@@ -77,6 +79,10 @@ jobs:
         if: runner.os == 'Windows'
         run: choco install nsis -y
       - name: Configure desktop shell
+        if: runner.os == 'macOS'
+        run: cmake -S desktop -B build-desktop -DCMAKE_BUILD_TYPE=Release "-DCMAKE_OSX_ARCHITECTURES=arm64;x86_64"
+      - name: Configure desktop shell on Windows
+        if: runner.os == 'Windows'
         run: cmake -S desktop -B build-desktop -DCMAKE_BUILD_TYPE=Release
       - name: Compile
         run: cmake --build build-desktop --config Release --parallel 2
@@ -92,15 +98,18 @@ jobs:
         run: bash scripts/signing/macos-keychain.sh
       - name: Bundle Qt on macOS
         if: runner.os == 'macOS' && env.SIGN_DESKTOP != 'true'
-        run: macdeployqt build-desktop/panorama-desktop.app -always-overwrite
+        run: macdeployqt build-desktop/panorama-desktop.app -always-overwrite -no-strip
       - name: Bundle and sign Qt on macOS
         if: runner.os == 'macOS' && env.SIGN_DESKTOP == 'true'
         env:
           MAC_APP_IDENTITY: ${{ vars.MAC_APP_IDENTITY }}
         run: |
           : "${MAC_APP_IDENTITY:?}"
-          macdeployqt build-desktop/panorama-desktop.app -always-overwrite "-sign-for-notarization=$MAC_APP_IDENTITY"
+          macdeployqt build-desktop/panorama-desktop.app -always-overwrite -no-strip "-sign-for-notarization=$MAC_APP_IDENTITY"
           codesign --verify --deep --strict build-desktop/panorama-desktop.app
+      - name: Verify universal macOS bundle
+        if: runner.os == 'macOS'
+        run: python3 scripts/check_macos_universal.py build-desktop/panorama-desktop.app
       - name: Test bundled macOS renderer
         if: runner.os == 'macOS'
         env:
@@ -154,7 +163,7 @@ jobs:
         if: runner.os == 'macOS' && env.SIGN_DESKTOP != 'true'
         run: |
           mkdir -p artifacts
-          productbuild --component build-desktop/panorama-desktop.app /Applications artifacts/Panorama-${{ matrix.runner }}.pkg
+          productbuild --component build-desktop/panorama-desktop.app /Applications artifacts/Panorama-macos-universal.pkg
       - name: Sign and notarize macOS installer
         if: runner.os == 'macOS' && env.SIGN_DESKTOP == 'true'
         env:
@@ -165,7 +174,7 @@ jobs:
         run: |
           : "${MAC_INSTALLER_IDENTITY:?}"
           mkdir -p artifacts
-          package="artifacts/Panorama-${{ matrix.runner }}.pkg"
+          package="artifacts/Panorama-macos-universal.pkg"
           productbuild --keychain "$RUNNER_TEMP/panorama-signing.keychain-db" --sign "$MAC_INSTALLER_IDENTITY" \
             --component build-desktop/panorama-desktop.app /Applications "$package"
           bash scripts/signing/macos-notarize.sh "$package"
@@ -184,7 +193,6 @@ jobs:
         run: |
           mkdir -p artifacts
           find build-desktop -maxdepth 1 -type f \( -name '*.pkg' -o -name '*.exe' -o -name '*.deb' \) -exec cp {} artifacts/ \;
-          if [ "${{ runner.os }}" = "Windows" ]; then cp build-desktop/Release/panorama-desktop.exe artifacts/; fi
           if [ "${{ runner.os }}" = "Linux" ]; then cp build-desktop/panorama-desktop artifacts/; fi
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -197,6 +205,20 @@ jobs:
           if [ -e "$RUNNER_TEMP/panorama-signing.keychain-db" ]; then
             security delete-keychain "$RUNNER_TEMP/panorama-signing.keychain-db"
           fi
+
+  macos-intel-smoke:
+    name: Test universal installer on Intel macOS
+    runs-on: macos-15-intel
+    needs: native
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: panorama-macOS universal installer
+          path: installer
+      - name: Install and test universal renderer
+        run: |
+          sudo installer -pkg installer/Panorama-macos-universal.pkg -target /
+          QTWEBENGINE_CHROMIUM_FLAGS=--disable-gpu /Applications/panorama-desktop.app/Contents/MacOS/panorama-desktop --check-installation
 
   debian-package:
     name: Debian package
@@ -228,7 +250,7 @@ jobs:
   release:
     name: Publish desktop packages
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [native, debian-package, arch-package, release-validation]
+    needs: [native, macos-intel-smoke, debian-package, arch-package, release-validation]
     runs-on: ubuntu-24.04
     permissions:
       contents: write

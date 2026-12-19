@@ -13,8 +13,7 @@ class ReleasePreparationTest(unittest.TestCase):
         self.directory = Path(self.temp.name)
         self.version = project_version()
         self.names = [
-            "Panorama-macos-15.pkg",
-            "Panorama-macos-15-intel.pkg",
+            "Panorama-macos-universal.pkg",
             f"Panorama-{self.version}-win64.exe",
             f"Panorama-{self.version}-Linux.deb",
             f"panorama-desktop-{self.version}-1-x86_64.pkg.tar.zst",
