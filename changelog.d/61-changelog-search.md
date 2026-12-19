@@ -1,0 +1,1 @@
+- Search all published changelog entries and release names on the project website. The changelog shows matching results and preserves a link to the full GitHub history when notes cannot load.
