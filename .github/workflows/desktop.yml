@@ -141,6 +141,10 @@ jobs:
           foreach ($file in 'panorama-desktop.exe', 'Qt6Core.dll', 'vc_redist.x64.exe') {
             if (-not (Test-Path "C:\PanoramaSmoke\bin\$file")) { throw "Installed file missing: $file" }
           }
+          $env:QTWEBENGINE_CHROMIUM_FLAGS = '--disable-gpu'
+          $app = Start-Process 'C:\PanoramaSmoke\bin\panorama-desktop.exe' -ArgumentList '--check-installation' -PassThru
+          if (-not $app.WaitForExit(30000)) { $app.Kill(); throw 'Installed renderer timed out' }
+          if ($app.ExitCode -ne 0) { throw "Installed renderer failed with exit code $($app.ExitCode)" }
       - name: Build macOS installer
         if: runner.os == 'macOS' && env.SIGN_DESKTOP != 'true'
         run: |
