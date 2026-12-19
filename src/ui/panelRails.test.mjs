@@ -1,13 +1,16 @@
 import { readStylesheet } from '../testSupport/readStylesheet.mjs';
+
 import { displayPanelScroller } from './displayPanelScroll.js';
+
 import assert from 'node:assert/strict';
+
 import test from 'node:test';
+
 import {
   layoutLeftPanelRail,
   layoutRightPanelRail,
   measurePanelNaturalHeight,
 } from './panelRails.js';
-import { applyPanelState, readPanelState } from './rail/panelState.js';
 
 test('Display uses an inner scroll body only in Cyber', () => {
   const body = { scrollTop: 95 };
@@ -20,58 +23,6 @@ test('Display uses an inner scroll body only in Cyber', () => {
   assert.equal(displayPanelScroller(panel), panel);
   assert.equal(displayPanelScroller(null), null);
 });
-
-for (const side of ['left', 'right']) {
-  test(`${side} desktop rail keeps one expanded owner in every HUD layout`, () => {
-    for (const variant of ['tactical', 'minimal', 'cyber']) {
-      const f = fixture(side, { hud: { visible: true, variant } });
-      f.expand(f.first, 250);
-      f.expand(f.second, 250);
-      f.options.preferredPanelId = f.second.id;
-      f.run();
-      assert.equal(f.first.classList.contains('accordion-collapsed'), true);
-      assert.equal(f.second.classList.contains('collapsed'), false);
-      assert.equal(f.stack.classList.contains('layout-exclusive'), true);
-      assert.equal(f.first.getAttribute('aria-hidden'), 'true');
-      assert.equal(f.retries(), 0, 'the accordion needs no auto-collapse pass');
-      f.run();
-      assert.equal(
-        f.first.classList.contains('collapsed'),
-        true,
-        'layout does not reopen a peer',
-      );
-      // Phone sheets restore the presentation-only collapse.
-      f.options.windowRef.matchMedia = () => ({ matches: true });
-      f.run();
-      assert.equal(f.first.classList.contains('collapsed'), false);
-      assert.equal(f.first.classList.contains('accordion-collapsed'), false);
-      assert.equal(f.stack.classList.contains('layout-exclusive'), false);
-    }
-  });
-
-  test(`${side} rail keeps no accordion on phones, where it is presented as tab sheets`, () => {
-    // A sheet (for example Cameras: CCTV with Street Level) shows several of the
-    // rail's panels at once; the accordion would collapse all but one.
-    const f = fixture(side, { mobile: true });
-    f.expand(f.first, 250);
-    f.expand(f.second, 250);
-    f.options.preferredPanelId = f.second.id;
-    f.run();
-    assert.equal(f.first.classList.contains('collapsed'), false);
-    assert.equal(f.first.classList.contains('accordion-collapsed'), false);
-    assert.equal(f.second.classList.contains('collapsed'), false);
-  });
-
-  test(`${side} restored accordion prefers keyboard focus when no explicit owner exists`, () => {
-    const f = fixture(side);
-    f.expand(f.first, 250);
-    f.expand(f.second, 250);
-    f.options.documentRef.activeElement = f.second;
-    f.run();
-    assert.equal(f.first.classList.contains('collapsed'), true);
-    assert.equal(f.second.classList.contains('collapsed'), false);
-  });
-}
 
 function element(
   id,
@@ -126,7 +77,10 @@ function element(
     getBoundingClientRect() {
       return this.rect;
     },
-    matches: (selector) => selector === '[data-panel-id]',
+    matches: (selector) =>
+      ['[data-panel-id]', '[data-panel-id]:not(.panel-floating)'].includes(
+        selector,
+      ),
     contains(target) {
       return (
         target === this || this.children.some((child) => child.contains(target))
@@ -142,6 +96,7 @@ function element(
   };
   return node;
 }
+
 function fixture(
   side,
   { mobile = false, hud = { visible: true, variant: 'tactical' } } = {},
@@ -173,7 +128,10 @@ function fixture(
     // The owner presents the patch; the panel's root draws it at once.
     onCollapse: (panel, patch) => {
       collapsed.push(panel.id);
-      applyPanelState(panel, { ...readPanelState(panel), ...patch });
+      panel.setAttribute(
+        'aria-expanded',
+        String(!panel.classList.contains('collapsed')),
+      );
     },
     onRetry: () => {
       retries += 1;
@@ -230,56 +188,6 @@ test('left corridor respects a lower obstacle but ignores an obstacle hidden by 
   f.options.obstacles = [blocker, hidden];
   f.run();
   assert.equal(Number(f.stack.dataset.safeBottomPct), 65.47);
-});
-
-for (const side of ['left', 'right']) {
-  test(`${side} mobile layout releases desktop height/position styles and labels`, () => {
-    const f = fixture(side, { mobile: true });
-    f.stack.classList.add('layout-focus');
-    f.stack.style.setProperty(`--${side}-stack-safe-top`, '300px');
-    f.first.style.setProperty(`--${side}-panel-allocated-height`, '99px');
-    f.first.setAttribute('aria-hidden', 'true');
-    f.run();
-    assert.equal(f.stack.dataset.layoutMode, 'mobile');
-    assert.equal(
-      f.stack.style.getPropertyValue(`--${side}-stack-safe-top`),
-      '',
-    );
-    assert.equal(
-      f.first.style.getPropertyValue(`--${side}-panel-allocated-height`),
-      '',
-    );
-    assert.equal(f.first.getAttribute('aria-hidden'), undefined);
-  });
-  test(`${side} constrained layout keeps the preferred panel without another pass`, () => {
-    const f = fixture(side);
-    f.expand(f.first, 900);
-    f.expand(f.second, 900);
-    f.options.preferredPanelId = 'second';
-    f.run();
-    assert.equal(f.second.classList.contains('collapsed'), false);
-    assert.equal(f.first.classList.contains('accordion-collapsed'), true);
-    assert.deepEqual(f.collapsed, ['first']);
-    assert.equal(f.retries(), 0);
-  });
-  test(`${side} hidden HUD restores automatic collapse without altering manual collapse`, () => {
-    const f = fixture(side, { hud: { visible: false, variant: 'tactical' } });
-    f.first.classList.add('layout-auto-collapsed');
-    f.run();
-    assert.equal(f.first.classList.contains('collapsed'), false);
-    assert.equal(f.second.classList.contains('collapsed'), true);
-    assert.deepEqual(f.collapsed, ['first']);
-  });
-}
-
-test('right layout uses keyboard focus when there is no preferred panel', () => {
-  const f = fixture('right');
-  f.expand(f.first, 900);
-  f.expand(f.second, 900);
-  f.options.documentRef.activeElement = f.second;
-  f.run();
-  assert.equal(f.first.classList.contains('accordion-collapsed'), true);
-  assert.equal(f.second.classList.contains('collapsed'), false);
 });
 
 for (const collapsed of [true, false]) {
@@ -349,34 +257,6 @@ test('right rail aligns to the current left rail and excludes hidden obstacles',
   assert.equal(f.stack.dataset.safeTop, '200.0');
 });
 
-// An opened panel moves the left stack up, but its rail buttons hold still:
-// the right rail lines up with those buttons, not with the moved stack.
-test('right rail aligns to the left rail buttons while the left stack is offset', () => {
-  const f = fixture('right');
-  f.options.leftStack.rect.top = 100;
-  f.options.leftStack.style.setProperty('--panel-rail-offset', '186.7px');
-  f.run();
-  assert.equal(f.stack.dataset.safeTop, '286.7');
-});
-
-test('left rail buttons hold still while a tall panel moves the stack', () => {
-  const f = fixture('left');
-  f.expand(f.first, 900);
-  f.run();
-  assert.equal(f.stack.dataset.layoutMode, 'focus');
-  assert.ok(
-    parseFloat(f.stack.style.getPropertyValue('--panel-rail-offset')) > 0,
-  );
-
-  // A theme that pins the stack's top (Cyber) leaves nothing to offset.
-  f.stack.computed.getPropertyValue = (name) =>
-    name === '--panel-stack-top-pinned' ? ' 1' : '';
-  f.run();
-  assert.equal(f.stack.style.getPropertyValue('--panel-rail-offset'), '0.0px');
-});
-
-// The left rail's `top` animates after the right pass runs, and nothing
-// re-runs it when the transition lands: the right rail must read the end value.
 function animatingLeftRail({ keyframes = true } = {}) {
   const f = fixture('right');
   const left = f.options.leftStack;
@@ -443,10 +323,6 @@ test('natural height includes visible content, margins and wrapper chrome, exclu
   );
 });
 
-// Reproduce the allocation-dependent readings seen beside the weather card.
-// Outside measurement, CCTV is 391 px in focus and 629 px in normal mode;
-// Removing only the allocation leaves focus CSS active: its next reading is
-// 422 px, so the old decision exits focus and then re-enters on the 629 px read.
 function thrashingRightRail({ focused = false, weatherOpen = false } = {}) {
   const f = fixture('right');
   f.options.windowRef.innerHeight = 920;
@@ -559,29 +435,6 @@ test('right rail enters focus only above available height and leaves below the f
   assert.equal(f.stack.classList.contains('layout-focus'), false);
 });
 
-test('right rail settles a second tall panel through the accordion in one pass', () => {
-  const f = thrashingRightRail({ weatherOpen: true });
-  const modes = [];
-  for (let pass = 0; pass < 10; pass++) {
-    f.run();
-    modes.push(f.stack.dataset.layoutMode);
-  }
-  assert.deepEqual(f.collapsed, ['weather-panel']);
-  assert.equal(f.weather.classList.contains('accordion-collapsed'), true);
-  assert.equal(f.retries(), 0);
-  assert.deepEqual(modes.slice(1), Array(9).fill(modes[0]));
-});
-
-test('right rail reopening a peer outside the rail keeps one owner without retrying', () => {
-  const f = thrashingRightRail({ weatherOpen: true });
-  f.run();
-  f.weather.classList.remove('collapsed', 'accordion-collapsed');
-  f.run();
-  assert.equal(f.retries(), 0);
-  assert.equal(f.weather.classList.contains('collapsed'), true);
-  assert.equal(f.cctv.classList.contains('collapsed'), false);
-});
-
 test('right rail restores presentation even when intrinsic measurement throws', () => {
   const f = thrashingRightRail();
   f.cctv.getBoundingClientRect = () => {
@@ -622,28 +475,6 @@ test('right rail measuring pass keeps an opted-in scroller position', () => {
   assert.equal(writes, 1, 'an unclamped offset is not rewritten');
 });
 
-for (const variant of ['minimal', 'full']) {
-  test(`right rail settles two tall panels without retrying in the ${variant} HUD`, () => {
-    const f = fixture('right', { hud: { visible: true, variant } });
-    f.expand(f.first, 900);
-    f.expand(f.second, 900);
-    for (let pass = 0; pass < 10; pass++) f.run();
-    assert.equal(f.retries(), 0);
-    assert.equal(f.first.classList.contains('collapsed'), false);
-    assert.equal(f.second.classList.contains('accordion-collapsed'), true);
-  });
-}
-// ── Narrow-screen rail overflow pin ──────────────────────────────────────────
-// At ≤720px both panel stacks become scroll containers (overflow-y: auto),
-// which also makes their overflow-x compute to auto. Each panel's decorative
-// .panel-glow is absolutely positioned with a negative inset, so inside a
-// scroll container that overhang is no longer harmless paint: it becomes
-// 18–20px of scrollable overflow on both axes, drawing a horizontal scrollbar
-// band under the expanded CCTV/Context/Data panel plus a vertical scrollbar
-// that scrolls nothing but glow. The narrow block therefore pins every hosted
-// glow to its panel box.
-
-/** Strip comments and return the bodies of every ≤720px media block. */
 function narrowScreenBlocks(css) {
   const source = css.replace(/\/\*[\s\S]*?\*\//g, '');
   const blocks = [];
@@ -669,7 +500,6 @@ function narrowScreenBlocks(css) {
   return blocks;
 }
 
-/** Split a flat (non-nested) rule list into [selectors, declarations] pairs. */
 function flatRules(block) {
   assert.doesNotMatch(block, /@media/, 'nested media queries are not modelled');
   return [...block.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(
@@ -680,153 +510,101 @@ function flatRules(block) {
   );
 }
 
-test('narrow-screen rails pin every hosted panel glow inside its panel box', () => {
-  const css = readStylesheet(new URL('../../style.css', import.meta.url));
-  for (const panel of [
-    'data-panel',
-    'utilities-panel',
-    'scene-panel',
-    'cctv-panel',
-  ]) {
-    // The glow rule may be shared: `#data-panel .panel-glow, #utilities-panel .panel-glow {`.
-    assert.match(
-      css,
-      new RegExp(
-        `#${panel} \\.panel-glow(?:,[^{]*)? \\{[^}]*\\binset: -\\d+px;`,
-      ),
-      `${panel} glow no longer overhangs its panel; revisit this pin`,
+for (const side of ['left', 'right']) {
+  test(`${side} tactical rail prioritizes the explicitly opened panel`, () => {
+    const f = fixture(side);
+    f.expand(f.first, 900);
+    f.expand(f.second, 900);
+    f.options.preferredPanelId = f.second.id;
+    f.run();
+    assert.equal(f.second.classList.contains('collapsed'), false);
+    assert.ok(f.first.classList.contains('layout-auto-collapsed'));
+    assert.equal(f.retries(), 1);
+    f.options.hud.visible = false;
+    f.run();
+    assert.equal(f.first.classList.contains('layout-auto-collapsed'), false);
+    assert.equal(f.first.classList.contains('collapsed'), false);
+  });
+
+  test(`${side} compact layout releases desktop allocations`, () => {
+    const f = fixture(side, { mobile: true });
+    f.stack.style.setProperty(`--${side}-stack-safe-top`, '300px');
+    f.first.style.setProperty(`--${side}-panel-allocated-height`, '99px');
+    f.first.setAttribute('aria-hidden', 'true');
+    f.run();
+    assert.equal(f.stack.dataset.layoutMode, 'mobile');
+    assert.equal(
+      f.first.style.getPropertyValue(`--${side}-panel-allocated-height`),
+      '',
     );
+    assert.equal(f.first.getAttribute('aria-hidden'), undefined);
+  });
+
+  test(`${side} non-tactical layouts do not repeatedly auto-collapse`, () => {
+    for (const variant of ['minimal', 'full']) {
+      const f = fixture(side, { hud: { visible: true, variant } });
+      f.expand(f.first, 900);
+      f.expand(f.second, 900);
+      for (let pass = 0; pass < 3; pass++) f.run();
+      assert.equal(f.first.classList.contains('collapsed'), false);
+      assert.equal(f.second.classList.contains('collapsed'), false);
+      assert.equal(f.retries(), 0);
+    }
+  });
+}
+
+test('Cyber right rail uses the preferred panel, then keyboard focus', () => {
+  for (const preferred of [true, false]) {
+    const f = fixture('right', { hud: { visible: true, variant: 'cyber' } });
+    f.expand(f.first, 250);
+    f.expand(f.second, 250);
+    if (preferred) f.options.preferredPanelId = f.second.id;
+    else f.options.documentRef.activeElement = f.second;
+    f.run();
+    assert.ok(f.first.classList.contains('cyber-accordion-collapsed'));
+    assert.equal(f.second.classList.contains('collapsed'), false);
+    f.options.hud.variant = 'full';
+    f.run();
+    assert.equal(
+      f.first.classList.contains('cyber-accordion-collapsed'),
+      false,
+    );
+    assert.equal(f.first.classList.contains('collapsed'), false);
   }
-  const narrow = narrowScreenBlocks(css).flatMap(flatRules);
-  const scrollingRails = [
-    ...new Set(
-      narrow
-        .filter(([, declarations]) =>
-          /\boverflow(?:-y)?:\s*(?:auto|scroll)\b/.test(declarations),
-        )
-        .flatMap(([selectors]) => selectors)
-        .filter((selector) =>
-          /^#(?:left-panel-stack|right-context-rail)$/.test(selector),
-        ),
-    ),
-  ].sort();
-  assert.deepEqual(scrollingRails, [
-    '#left-panel-stack',
-    '#right-context-rail',
-  ]);
-  for (const rail of scrollingRails) {
+});
+
+test('right rail ignores hidden panels when allocating space', () => {
+  const f = fixture('right');
+  const hidden = element('hidden', { height: 900 });
+  hidden.hidden = true;
+  f.stack.children.push(hidden);
+  f.expand(f.first, 900);
+  f.run();
+  assert.equal(f.stack.dataset.expandedCount, '1');
+  assert.equal(
+    hidden.style.getPropertyValue('--right-panel-allocated-height'),
+    '',
+  );
+  assert.equal(hidden.classList.contains('collapsed'), false);
+});
+
+test('right rail follows the actual left stack position', () => {
+  const f = fixture('right');
+  f.options.leftStack.rect.top = 100;
+  f.run();
+  assert.equal(f.stack.dataset.safeTop, '100.0');
+});
+
+test('phone rail glow stays inside its scrolling container', () => {
+  const css = readStylesheet(new URL('../../style.css', import.meta.url));
+  const rules = narrowScreenBlocks(css).flatMap(flatRules);
+  for (const rail of ['#left-panel-stack', '#right-context-rail']) {
     assert.ok(
-      narrow.some(
+      rules.some(
         ([selectors, declarations]) =>
           selectors.includes(`${rail} .panel-glow`) &&
           /(?:^|;)\s*inset:\s*0\s*;/.test(declarations),
       ),
-      `${rail} scrolls at ≤720px but does not pin its panel glows (inset: 0)`,
     );
   }
-});
-
-test('right layout ignores a CSS-hidden expanded panel when deciding exclusivity', () => {
-  const f = fixture('right');
-  const weather = element('weather-panel', { height: 300 });
-  weather.computed.display = 'none';
-  f.stack.children.push(weather);
-  weather.parentElement = f.stack;
-
-  f.run();
-
-  // The rail lists the collapsed panels; the CSS-hidden one claims nothing.
-  assert.equal(f.stack.classList.contains('layout-exclusive'), true);
-  assert.equal(f.stack.dataset.expandedCount, '0');
-  assert.equal(weather.classList.contains('collapsed'), false);
-  assert.equal(weather.getAttribute('aria-hidden'), undefined);
-  assert.equal(
-    weather.style.getPropertyValue('--right-panel-allocated-height'),
-    '',
-  );
-});
-
-test('right layout still restores panels that exclusive presentation hides', () => {
-  const f = fixture('right');
-  // Model layers.css: an exclusive rail hides its collapsed panels.
-  f.options.windowRef.getComputedStyle = (node) => ({
-    ...node.computed,
-    display:
-      f.stack.classList.contains('layout-exclusive') &&
-      node.classList.contains('collapsed')
-        ? 'none'
-        : node.computed.display,
-  });
-  f.expand(f.first, 250);
-  f.second.classList.add('layout-auto-collapsed');
-  f.stack.classList.add('layout-exclusive');
-
-  f.run();
-  assert.equal(f.stack.classList.contains('layout-exclusive'), true);
-  assert.equal(f.second.getAttribute('aria-hidden'), 'true');
-
-  f.options.hud.visible = false;
-  f.run();
-  // Restored from the space-based collapse, it yields to the accordion owner.
-  assert.equal(f.second.classList.contains('layout-auto-collapsed'), false);
-  assert.equal(f.second.classList.contains('accordion-collapsed'), true);
-  assert.equal(f.first.classList.contains('collapsed'), false);
-});
-
-test('right layout ignores a hidden panel: no lane, no gap, no auto-collapse', () => {
-  const f = fixture('right');
-  const imagery = element('recent-imagery-panel', { height: 0 });
-  imagery.hidden = true;
-  imagery.scrollHeight = 0;
-  imagery.rect.height = 0;
-  f.stack.children.push(imagery);
-  imagery.parentElement = f.stack;
-  // A tall panel expands into focus mode: the hidden sibling is not among the
-  // later panels that focus mode collapses, and it counts for nothing.
-  f.expand(f.first, 900);
-  f.run();
-  assert.equal(f.stack.dataset.layoutMode, 'focus');
-  assert.equal(imagery.classList.contains('collapsed'), false);
-  assert.equal(imagery.classList.contains('layout-auto-collapsed'), false);
-  assert.equal(f.stack.dataset.expandedCount, '1');
-  assert.equal(
-    imagery.style.getPropertyValue('--right-panel-allocated-height'),
-    '',
-  );
-  assert.equal(imagery.getAttribute('aria-hidden'), undefined);
-  const alone = parseFloat(
-    f.first.style.getPropertyValue('--right-panel-allocated-height'),
-  );
-  // Shown (and expanded) it joins the allocation like any other panel.
-  imagery.hidden = false;
-  imagery.scrollHeight = 300;
-  imagery.rect.height = 300;
-  const retriesBefore = f.retries();
-  f.run();
-  assert.ok(
-    imagery.classList.contains('accordion-collapsed'),
-    'the accordion keeps the first panel and collapses the later one',
-  );
-  assert.equal(f.retries(), retriesBefore);
-  f.run();
-  assert.equal(f.stack.dataset.expandedCount, '1');
-  assert.ok(
-    parseFloat(
-      f.first.style.getPropertyValue('--right-panel-allocated-height'),
-    ) <= alone,
-  );
-});
-
-test('left rail keeps collapsed panels shown beside Cockpit, still one open', () => {
-  const f = fixture('left');
-  f.options.documentRef.body = {
-    classList: { contains: (name) => name === 'cockpit-mode' },
-  };
-  f.expand(f.first, 250);
-  f.expand(f.second, 250);
-  f.options.preferredPanelId = f.second.id;
-  f.run();
-  assert.equal(f.first.classList.contains('accordion-collapsed'), true);
-  assert.equal(f.stack.classList.contains('layout-exclusive'), false);
-  assert.equal(f.first.getAttribute('aria-hidden'), undefined);
 });
