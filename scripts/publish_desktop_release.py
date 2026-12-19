@@ -67,7 +67,7 @@ def publish(directory, tag, run=subprocess.run, *, signed=False):
 
     def matches(release):
         remote = {asset["name"]: asset.get("digest") for asset in release["assets"]}
-        return all(remote.get(name) == checksum for name, checksum in expected.items())
+        return remote == expected and len(release["assets"]) == len(expected)
 
     current = view()
     if current.returncode != 0:
@@ -81,6 +81,10 @@ def publish(directory, tag, run=subprocess.run, *, signed=False):
         if not matches(release):
             raise RuntimeError("Published release differs; refusing to replace assets")
         return
+
+    unexpected = {asset["name"] for asset in release["assets"]} - expected.keys()
+    if unexpected:
+        raise RuntimeError("Draft contains unexpected assets; review them before publishing")
 
     gh("upload", tag, *(str(directory / name) for name in expected), "--clobber")
     verified = view()
