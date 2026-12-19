@@ -3020,5 +3020,14 @@
   "Map and display": "Karte und Anzeige",
   "Map source, appearance and display controls": "Kartenquelle, Erscheinungsbild und Anzeigesteuerung",
   "Language": "Sprache",
-  "Workspace navigation": "Navigation im Arbeitsbereich"
+  "Workspace navigation": "Navigation im Arbeitsbereich",
+  "PANORAMA · FIRST SETUP": "PANORAMA · ERSTE EINRICHTUNG",
+  "Set up your workspace": "Richte deinen Arbeitsbereich ein",
+  "Start with a clean 2D map": "Mit einer leeren 2D-Karte beginnen",
+  "Loading the 2D map...": "2D-Karte wird geladen...",
+  "Switching language reloads the page. This will be lost: {items}. Switch anyway?": "Ein Sprachwechsel lädt die Seite neu. Folgendes geht verloren: {items}. Trotzdem wechseln?",
+  "Expand panel": "Panel erweitern",
+  "Double-click the header to snap the panel back": "Doppelklicke auf die Kopfzeile, um das Panel zurückzusetzen",
+  "Drag to resize · double-click the header to snap back": "Ziehen, um die Größe zu ändern · Doppelklick auf die Kopfzeile zum Zurücksetzen",
+  "imported map files": "importierte Kartendateien"
 }

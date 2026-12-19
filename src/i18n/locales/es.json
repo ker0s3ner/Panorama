@@ -3095,5 +3095,14 @@
   "Map and display": "Mapa y visualización",
   "Map source, appearance and display controls": "Fuente del mapa, apariencia y controles de visualización",
   "Language": "Idioma",
-  "Workspace navigation": "Navegación del espacio de trabajo"
+  "Workspace navigation": "Navegación del espacio de trabajo",
+  "PANORAMA · FIRST SETUP": "PANORAMA · CONFIGURACIÓN INICIAL",
+  "Set up your workspace": "Configura tu espacio de trabajo",
+  "Start with a clean 2D map": "Empieza con un mapa 2D limpio",
+  "Loading the 2D map...": "Cargando el mapa 2D...",
+  "Switching language reloads the page. This will be lost: {items}. Switch anyway?": "Cambiar el idioma recarga la página. Se perderá lo siguiente: {items}. ¿Cambiar de todos modos?",
+  "Expand panel": "Expandir panel",
+  "Double-click the header to snap the panel back": "Haz doble clic en el encabezado para devolver el panel a su sitio",
+  "Drag to resize · double-click the header to snap back": "Arrastra para cambiar el tamaño · haz doble clic en el encabezado para devolverlo a su sitio",
+  "imported map files": "archivos de mapa importados"
 }

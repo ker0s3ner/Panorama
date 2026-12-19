@@ -2945,5 +2945,14 @@
   "Map and display": "地图和显示",
   "Map source, appearance and display controls": "地图来源、外观和显示控件",
   "Language": "语言",
-  "Workspace navigation": "工作区导航"
+  "Workspace navigation": "工作区导航",
+  "PANORAMA · FIRST SETUP": "PANORAMA · 首次设置",
+  "Set up your workspace": "设置你的工作区",
+  "Start with a clean 2D map": "从空白的二维地图开始",
+  "Loading the 2D map...": "正在加载二维地图...",
+  "Switching language reloads the page. This will be lost: {items}. Switch anyway?": "切换语言会重新加载页面。以下内容将丢失：{items}。仍要切换吗？",
+  "Expand panel": "展开面板",
+  "Double-click the header to snap the panel back": "双击标题栏可将面板移回原位",
+  "Drag to resize · double-click the header to snap back": "拖动以调整大小 · 双击标题栏可移回原位",
+  "imported map files": "已导入的地图文件"
 }
