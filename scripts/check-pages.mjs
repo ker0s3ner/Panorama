@@ -41,6 +41,18 @@ for (const page of pages) {
   const relative = path.relative(root, page).split(path.sep).join('/');
   const documentUrl = new URL(relative, base);
   const html = readFileSync(page, 'utf8').replace(/<!--[\s\S]*?-->/g, '');
+  if (!/<a\b[^>]*class="skip-link"[^>]*href="#main-content"/i.test(html) ||
+      !/<main\b[^>]*id="main-content"[^>]*tabindex="-1"/i.test(html)) {
+    errors.push(`${relative}: missing keyboard skip link or focus target`);
+  }
+  const nav = /<nav\b[^>]*aria-label="Main navigation"[^>]*>([\s\S]*?)<\/nav>/i.exec(html)?.[1];
+  const current = nav ? [...nav.matchAll(/<a\b[^>]*aria-current="page"[^>]*>/gi)] : [];
+  const currentHref = current.length === 1
+    ? attributes(current[0][0]).find(([name]) => name === 'href')?.[1]
+    : null;
+  if (!currentHref || new URL(currentHref, documentUrl).pathname !== documentUrl.pathname) {
+    errors.push(`${relative}: main navigation must identify the current page`);
+  }
   const ids = new Set();
   for (const tag of html.matchAll(/<[a-z][^>]*>/gi)) {
     for (const [attribute, value] of attributes(tag[0])) {
