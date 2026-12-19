@@ -11,6 +11,13 @@ on:
       - "scripts/test-build-pages.mjs"
       - "scripts/assemble-changelog.mjs"
       - "scripts/check-pages.mjs"
+      - "scripts/pages-repository-links.mjs"
+      - "scripts/test-pages-repository-links.mjs"
+      - "README.md"
+      - "CONTRIBUTING.md"
+      - "DATA_SOURCES.md"
+      - "docs/**"
+      - ".github/workflows/**"
       - ".github/workflows/pages.yml"
   workflow_dispatch:
 
@@ -30,7 +37,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Test Pages generation
-        run: node --test scripts/test-build-pages.mjs
+        run: node --test scripts/test-build-pages.mjs scripts/test-pages-repository-links.mjs
       - name: Include current release notes
         run: node scripts/build-pages.mjs
       - name: Validate published site
