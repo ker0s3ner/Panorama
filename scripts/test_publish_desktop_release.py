@@ -1,0 +1,76 @@
+import hashlib
+import json
+from pathlib import Path
+import subprocess
+import tempfile
+import unittest
+
+from publish_desktop_release import expected_assets, publish
+
+
+class ReleasePublisherTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.directory = Path(self.temp.name)
+        package = self.directory / "installer.deb"
+        package.write_bytes(b"installer")
+        checksum = hashlib.sha256(package.read_bytes()).hexdigest()
+        (self.directory / "SHA256SUMS").write_text(f"{checksum}  installer.deb\n")
+        self.assets = [
+            {"name": name, "digest": checksum}
+            for name, checksum in expected_assets(self.directory).items()
+        ]
+        self.calls = []
+
+    def runner(self, *, draft=True, corrupt=False, missing=False):
+        state = {"exists": not missing, "draft": draft, "uploaded": False}
+
+        def run(args, **kwargs):
+            self.calls.append(args[2])
+            operation = args[2]
+            if operation == "view":
+                if not state["exists"]:
+                    return subprocess.CompletedProcess(args, 1, "", "not found")
+                assets = self.assets if state["uploaded"] or not draft else []
+                if corrupt:
+                    assets = []
+                return subprocess.CompletedProcess(
+                    args, 0, json.dumps({"isDraft": state["draft"], "assets": assets}), ""
+                )
+            if operation == "create":
+                state["exists"] = True
+            if operation == "upload":
+                state["uploaded"] = True
+            if operation == "edit":
+                state["draft"] = False
+            return subprocess.CompletedProcess(args, 0, "", "")
+
+        return run
+
+    def test_create_upload_verify_then_publish(self):
+        publish(self.directory, "v1", self.runner(missing=True))
+        self.assertEqual(self.calls, ["view", "create", "view", "upload", "view", "edit"])
+
+    def test_unverified_upload_stays_draft(self):
+        with self.assertRaises(RuntimeError):
+            publish(self.directory, "v1", self.runner(corrupt=True))
+        self.assertNotIn("edit", self.calls)
+
+    def test_published_release_is_never_overwritten(self):
+        publish(self.directory, "v1", self.runner(draft=False))
+        self.assertEqual(self.calls, ["view"])
+        self.calls.clear()
+        with self.assertRaises(RuntimeError):
+            publish(self.directory, "v1", self.runner(draft=False, corrupt=True))
+        self.assertEqual(self.calls, ["view"])
+
+    def test_bad_local_checksum_never_contacts_github(self):
+        (self.directory / "installer.deb").write_bytes(b"changed")
+        with self.assertRaises(ValueError):
+            publish(self.directory, "v1", self.runner())
+        self.assertEqual(self.calls, [])
+
+
+if __name__ == "__main__":
+    unittest.main()
