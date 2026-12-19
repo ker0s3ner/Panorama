@@ -2,7 +2,8 @@ import { readShellSource } from './testSupport/readShellSource.mjs';
 import { onKeyDown as cockpitKeyDown } from './ui/cockpitInput.js';
 import { readFileSync as readRadioSource } from 'node:fs';
 const radioBindings = readRadioSource(new URL('./ui/radioBindings.js', import.meta.url), 'utf8');
-import { bindPanelDisclosure, collapsePanelOnEscape } from './ui/panelDisclosure.js';
+import { bindPanelDisclosure } from './ui/panelDisclosure.js';
+import { PanelChrome } from './ui/panelChrome.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
@@ -42,7 +43,17 @@ function panelFixture({ id = 'data-panel', nested = false, nestedCollapsed = fal
     disclosure.closest = () => panel;
   }
   const document = { getElementById: (candidate) => candidate === id ? panel : null };
-  const manager = new Function('document', 'getComputedStyle', 'collapsePanelOnEscape', `return {${method('_collapsePanelOnEscape', '_togglePanel')}};`)(document, (el) => ({ visibility: el.visibility ?? 'visible' }), collapsePanelOnEscape);
+  const manager = {
+    _collapsePanelOnEscape(event, panelId) {
+      const previous = globalThis.document;
+      globalThis.document = document;
+      try {
+        return PanelChrome.prototype._collapsePanelOnEscape.call(this, event, panelId);
+      } finally {
+        globalThis.document = previous;
+      }
+    },
+  };
   manager.setPanelCollapsed = (candidate, value, options) => {
     assert.equal(candidate, id);
     assert.equal(value, true);
@@ -71,38 +82,23 @@ test('Escape collapses an expanded panel and returns focus to its disclosure', (
   assert.equal(fixture.event.propagationStopped, true);
 });
 
-test('Escape hands focus to the rail item when collapsing hides the panel', () => {
+test('Escape prefers the dock disclosure when both buttons exist', () => {
   const fixture = panelFixture();
-  let railFocused = false;
-  const railItem = {
-    disabled: false,
-    getClientRects: () => [{}],
-    focus: () => { railFocused = true; },
-  };
-  fixture.panel.getClientRects = () => (fixture.collapsed() ? [] : [{}]);
-  fixture.document.querySelector = (selector) => {
-    assert.equal(selector, '.ui-rail [data-rail-item="data-panel"]');
-    return railItem;
-  };
+  let dockFocused = false;
+  const dock = { focus: () => { dockFocused = true; } };
+  fixture.panel.querySelector = (selector) =>
+    selector === '[data-dock-toggle-target="data-panel"]' ? dock : null;
   assert.equal(fixture.manager._collapsePanelOnEscape(fixture.event, 'data-panel'), true);
-  assert.equal(fixture.collapsed(), true);
-  assert.equal(railFocused, true);
-  assert.equal(fixture.focused(), false, 'not the hidden disclosure');
+  assert.equal(dockFocused, true);
+  assert.equal(fixture.focused(), false);
 });
 
-test('Escape keeps the disclosure path when the rail is hidden', () => {
+test('Escape falls back to the panel disclosure without a dock button', () => {
   const fixture = panelFixture();
-  let railFocused = false;
-  const railItem = {
-    disabled: false,
-    visibility: 'hidden',
-    getClientRects: () => [{}],
-    focus: () => { railFocused = true; },
-  };
-  fixture.panel.getClientRects = () => (fixture.collapsed() ? [] : [{}]);
-  fixture.document.querySelector = () => railItem;
+  const disclosure = fixture.panel.querySelector();
+  fixture.panel.querySelector = (selector) =>
+    selector === '[data-collapse-target="data-panel"]' ? disclosure : null;
   assert.equal(fixture.manager._collapsePanelOnEscape(fixture.event, 'data-panel'), true);
-  assert.equal(railFocused, false);
   assert.equal(fixture.focused(), true);
 });
 
@@ -154,15 +150,20 @@ test('Location Escape clears a hidden draft search before restoring disclosure f
   // The location controls close the field and drop its draft
   // (src/ui/locationControls.test.mjs).
   let closed = 0;
-  fixture.manager._closeLocationSearch = () => { closed += 1; };
+  fixture.manager._locationSearch = {
+    value: 'draft',
+    classList: { remove: (name) => assert.equal(name, 'expanded') },
+    blur: () => { closed += 1; },
+  };
   assert.equal(fixture.manager._collapsePanelOnEscape(fixture.event, 'location-bar'), true);
   assert.equal(closed, 1);
+  assert.equal(fixture.manager._locationSearch.value, '');
   assert.equal(fixture.focused(), true);
 });
 
 test('panel chrome wires Escape for every declared collapse target', () => {
   const init = method('_initPanelChrome', '_collapsePanelOnEscape');
-  assert.match(init, /for \(const targetId of targets\)/);
+  assert.match(init, /for \(const \[targetId, buttons\] of targets\)/);
   assert.match(init, /bindPanelDisclosure\(\{[\s\S]*?onEscape: \(event\) => this\._collapsePanelOnEscape\(event, targetId\)/);
   assert.match(source, /createHoverDisclosure\(\{[\s\S]*?onEscape: \(event\) => this\._collapsePanelOnEscape\(event, panelId\)/);
 });
@@ -202,7 +203,7 @@ test('Cockpit utility Escape leaves an expanded nested Parameters panel to the s
 test('panel bindings have a single owner and are inert after destruction', () => {
   const panel = new EventTarget();
   let keys = 0;
-  const bind = () => bindPanelDisclosure({ panel, onEscape() { keys += 1; } });
+  const bind = () => bindPanelDisclosure({ panel, onChange() {}, onEscape() { keys += 1; } });
   const first = bind();
   panel.dispatchEvent(new Event('keydown'));
   assert.equal(keys, 1);
