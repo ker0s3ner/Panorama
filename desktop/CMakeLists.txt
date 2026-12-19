@@ -54,6 +54,7 @@ set(CPACK_PACKAGE_VENDOR "Panorama Project")
 set(CPACK_PACKAGE_VERSION ${PROJECT_VERSION})
 set(CPACK_PACKAGE_DESCRIPTION_SUMMARY "Panorama desktop workspace")
 set(CPACK_PACKAGE_CONTACT "https://github.com/ker0s3ner/Panorama")
+set(CPACK_VERBATIM_VARIABLES TRUE)
 if(APPLE)
   set(CPACK_GENERATOR productbuild)
   set(CPACK_PRODUCTBUILD_IDENTIFIER "org.panorama.desktop")
@@ -61,6 +62,27 @@ elseif(WIN32)
   set(CPACK_GENERATOR NSIS)
   set(CPACK_NSIS_DISPLAY_NAME "Panorama")
   set(CPACK_NSIS_ENABLE_UNINSTALL_BEFORE_INSTALL ON)
+  # Qt's deployment tool supplies the Microsoft redistributable. Install it
+  # before the user launches the application on a clean Windows machine.
+  set(CPACK_NSIS_EXTRA_INSTALL_COMMANDS [=[
+  Push $0
+  ClearErrors
+  ExecWait '"$INSTDIR\bin\vc_redist.x64.exe" /install /quiet /norestart' $0
+  IfErrors panorama_vc_failed
+  StrCmp $0 "0" panorama_vc_done
+  StrCmp $0 "1638" panorama_vc_done
+  StrCmp $0 "-2147023258" panorama_vc_done
+  StrCmp $0 "3010" 0 panorama_vc_failed
+  SetRebootFlag true
+  Goto panorama_vc_done
+  panorama_vc_failed:
+    Pop $0
+    MessageBox MB_OK|MB_ICONSTOP "Microsoft Visual C++ runtime installation failed. Panorama setup cannot continue." /SD IDOK
+    SetErrorLevel 1
+    Abort
+  panorama_vc_done:
+    Pop $0
+]=])
 else()
   set(CPACK_GENERATOR DEB)
   set(CPACK_DEBIAN_PACKAGE_MAINTAINER "Panorama Project")
