@@ -1199,5 +1199,6 @@
   "server/standalone/client-config.js",
   "src/standalone/clientConfig.js",
   "src/standalone/clientConfig.test.mjs",
-  "src/tooling/apiResponseHeaders.test.mjs"
+  "src/tooling/apiResponseHeaders.test.mjs",
+  "src/tooling/devFileAccess.test.mjs"
 ]

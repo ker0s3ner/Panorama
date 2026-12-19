@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import { applicationHtmlPlugin } from './application-html.js';
 import cesium from 'vite-plugin-cesium';
 import { DEFAULT_ALLOWED_HOSTS, hostCheckPlugin } from './allowedHosts.js';
@@ -114,6 +115,18 @@ export function apiResponseHeadersPlugin() {
   };
 }
 
+/** Escape a filesystem path for Vite's glob-based deny list. */
+export function escapeFsDenyPath(value) {
+  return String(value)
+    .replaceAll('\\', '/')
+    .replace(/([*?()[\]{}!+@])/g, '\\$1');
+}
+
+const checkoutRoot = fileURLToPath(new URL('../', import.meta.url)).replace(
+  /[\\/]$/,
+  '',
+);
+
 /** Build browser assets with explicit inputs; never load environment or providers. */
 export function createBrowserViteConfig({
   plugins = [],
@@ -159,7 +172,16 @@ export function createBrowserViteConfig({
       // build/allowedHosts.js); IP addresses are always accepted.
       allowedHosts: [...allowedHosts],
       fs: {
-        deny: ['.env', '.env.*', '*.{crt,pem}', '**/.git/**', '**/ENVIRONMENT'],
+        deny: [
+          '.env',
+          '.env.*',
+          '*.{crt,pem}',
+          '**/.git/**',
+          '**/ENVIRONMENT',
+          '**/.gev-logs/**',
+          '**/.gev-cache/**',
+          `${escapeFsDenyPath(checkoutRoot)}/dist/**`,
+        ],
       },
       // These headers protect the document containing Provider Settings and
       // give the whole page a real Content-Security-Policy (BROWSER_CSP).
