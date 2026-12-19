@@ -29,7 +29,17 @@ import zhCN from './locales/zh-CN.json' with { type: 'json' };
 import zhHant from './locales/zh-Hant.json' with { type: 'json' };
 
 const CATALOGS = Object.freeze({
-  ar, de, es, fr, it, ja, pt, ru, uk, 'zh-CN': zhCN, 'zh-Hant': zhHant,
+  ar,
+  de,
+  es,
+  fr,
+  it,
+  ja,
+  pt,
+  ru,
+  uk,
+  'zh-CN': zhCN,
+  'zh-Hant': zhHant,
 });
 
 let currentLocale = DEFAULT_LOCALE;
