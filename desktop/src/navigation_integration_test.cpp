@@ -12,7 +12,8 @@ class TestPage : public PanoramaPage {
 int main(int argc, char **argv) {
   QApplication app(argc, argv);
   QList<QUrl> opened;
-  TestPage page(nullptr, [&](const QUrl &url) { opened.append(url); });
+  QWebEngineProfile profile;
+  TestPage page(&profile, nullptr, [&](const QUrl &url) { opened.append(url); });
   page.setServer(QUrl("https://example.org/workspace"));
   if (!page.acceptNavigationRequest(QUrl("https://example.org:443/docs"), QWebEnginePage::NavigationTypeLinkClicked, true)) return 1;
   if (page.acceptNavigationRequest(QUrl("https://other.example/"), QWebEnginePage::NavigationTypeLinkClicked, true)) return 1;
