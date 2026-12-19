@@ -801,13 +801,19 @@
 /* These controls are clipped to a chamfered tag. Keep focus inside that shape;
    an outside outline/shadow is clipped away, including in cockpit launchers. */
 :root[data-ui-theme='cyber']
-  :is(.panel-collapse-btn, body.cockpit-mode .cockpit-utility-glyph):is(
-    :hover,
-    :focus-visible
-  ) {
+  :is(.panel-collapse-btn, body.cockpit-mode .cockpit-utility-glyph):focus-visible {
   border-color: var(--cyber-red-bright);
   color: var(--text-primary);
   background-color: rgba(64, 45, 46, 0.94);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  :root[data-ui-theme='cyber']
+    :is(.panel-collapse-btn, body.cockpit-mode .cockpit-utility-glyph):hover {
+    border-color: var(--cyber-red-bright);
+    color: var(--text-primary);
+    background-color: rgba(64, 45, 46, 0.94);
+  }
 }
 
 :root[data-ui-theme='cyber']
