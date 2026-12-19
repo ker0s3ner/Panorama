@@ -105,6 +105,21 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: windeployqt --release --dir build-desktop/deploy build-desktop/Release/panorama-desktop.exe
+      - name: Bundle Microsoft Visual C++ runtime
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+          $studio = & $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          if (-not $studio) { throw 'Visual Studio C++ tools were not found' }
+          $redist = Get-ChildItem "$studio\VC\Redist\MSVC" -Filter vc_redist.x64.exe -Recurse |
+            Sort-Object LastWriteTime -Descending | Select-Object -First 1
+          if (-not $redist) { throw 'Microsoft Visual C++ x64 redistributable was not found' }
+          $signature = Get-AuthenticodeSignature $redist.FullName
+          if ($signature.Status -ne 'Valid' -or $signature.SignerCertificate.Subject -notmatch 'Microsoft Corporation') {
+            throw 'The Visual C++ redistributable must have a valid Microsoft signature'
+          }
+          Copy-Item $redist.FullName build-desktop/deploy/vc_redist.x64.exe -Force
       - name: Sign Windows application
         if: runner.os == 'Windows' && env.SIGN_DESKTOP == 'true'
         shell: pwsh
@@ -115,6 +130,17 @@ jobs:
       - name: Build installer
         if: runner.os != 'macOS'
         run: cpack --config build-desktop/CPackConfig.cmake -B build-desktop --verbose
+      - name: Test Windows installer
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $installer = @(Get-ChildItem build-desktop/*.exe)
+          if ($installer.Count -ne 1) { throw 'Expected one Windows installer' }
+          $result = Start-Process $installer[0].FullName -ArgumentList '/S', '/D=C:\PanoramaSmoke' -Wait -PassThru
+          if ($result.ExitCode -ne 0) { throw "Installer failed with exit code $($result.ExitCode)" }
+          foreach ($file in 'panorama-desktop.exe', 'Qt6Core.dll', 'vc_redist.x64.exe') {
+            if (-not (Test-Path "C:\PanoramaSmoke\bin\$file")) { throw "Installed file missing: $file" }
+          }
       - name: Build macOS installer
         if: runner.os == 'macOS' && env.SIGN_DESKTOP != 'true'
         run: |

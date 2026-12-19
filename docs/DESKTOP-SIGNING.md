@@ -39,6 +39,10 @@ secrets. The PFX must contain a code-signing certificate and its private key.
 The workflow signs and verifies the application and installer using the Windows
 SDK and a timestamp service.
 
+The Windows installer includes Microsoft's signed x64 Visual C++ redistributable
+and runs it during setup. Setup stops if runtime installation fails. The Windows
+build also tests a silent installation and checks the installed files.
+
 Linux packages use distribution packaging conventions and SHA-256 checksums.
 The signing option above covers macOS and Windows only.
 
