@@ -10,25 +10,64 @@ function fakeStorage(entries) {
     setItem: { value: (key, value) => (storage[key] = String(value)) },
     removeItem: { value: (key) => delete storage[key] },
   });
-  Object.assign(storage, entries);
-  return storage;
+  return Object.assign(storage, entries);
 }
 
-test('the floating panels’ stored positions and hint flag are dropped; collapse state stays', (t) => {
-  const saved = globalThis.localStorage;
-  globalThis.localStorage = fakeStorage({
-    'godsEyeView.v8.panelPos.cctv-panel': '{"x":1}',
-    'godsEyeView.v8.panelFloatHintShown': '1',
+function installGlobals(t, storage) {
+  for (const [name, value] of Object.entries({
+    document: { getElementById: () => null },
+    localStorage: storage,
+  })) {
+    const previous = Object.getOwnPropertyDescriptor(globalThis, name);
+    Object.defineProperty(globalThis, name, {
+      configurable: true,
+      writable: true,
+      value,
+    });
+    t.after(() => {
+      if (previous) Object.defineProperty(globalThis, name, previous);
+      else delete globalThis[name];
+    });
+  }
+}
+
+test('layout reset notices old positions once and preserves current preferences', (t) => {
+  const storage = fakeStorage({
+    'godsEyeView.v6.panelPos.cctv-panel': '{"x":1}',
+    'godsEyeView.v8.panelPos.cctv-panel': '{"x":2}',
     'godsEyeView.v6.panelCollapsed.cctv-panel': '1',
-    'godsEyeView.v8.layoutResetNotified': '1',
   });
-  t.after(() => {
-    globalThis.localStorage = saved;
+  installGlobals(t, storage);
+  const notices = [];
+  const controls = new PanelPositionControls({
+    showToast: (message) => notices.push(message),
   });
-  const controls = new PanelPositionControls({ showToast() {} });
+  assert.equal(
+    controls._panelStorageKey('cctv-panel'),
+    'godsEyeView.v8.panelPos.cctv-panel',
+  );
   controls._maybeNotifyLayoutReset();
-  assert.deepEqual(Object.keys(globalThis.localStorage).sort(), [
-    'godsEyeView.v6.panelCollapsed.cctv-panel',
-    'godsEyeView.v8.layoutResetNotified',
-  ]);
+  controls._maybeNotifyLayoutReset();
+  assert.equal(notices.length, 1);
+  assert.equal(storage.getItem('godsEyeView.v8.layoutResetNotified'), '1');
+  assert.equal(
+    storage.getItem('godsEyeView.v8.panelPos.cctv-panel'),
+    '{"x":2}',
+  );
+  assert.equal(
+    storage.getItem('godsEyeView.v6.panelCollapsed.cctv-panel'),
+    '1',
+  );
+});
+
+test('a fresh layout does not show a reset notice', (t) => {
+  const storage = fakeStorage({});
+  installGlobals(t, storage);
+  const notices = [];
+  const controls = new PanelPositionControls({
+    showToast: (message) => notices.push(message),
+  });
+  controls._maybeNotifyLayoutReset();
+  assert.deepEqual(notices, []);
+  assert.equal(storage.getItem('godsEyeView.v8.layoutResetNotified'), '1');
 });
