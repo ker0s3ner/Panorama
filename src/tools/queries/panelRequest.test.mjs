@@ -106,6 +106,7 @@ test('a request body and method pass through; settings and other sites do not', 
   assert.equal(data.status, 201);
   assert.equal(new TextDecoder().decode(requests[0].body), '{"a":1}');
   for (const path of [
+    '/api/client-config',
     '/api/setup/status',
     '/api/setup',
     '/api/%73etup/status',
