@@ -289,9 +289,6 @@ body.scene-playback-mode #first-run-launcher {
   .first-run-choices small {
     font-size: 0.62rem;
   }
-  .first-run-footer > span:last-child {
-    display: none;
-  }
 }
 
 /* Short viewports — landscape phones, small laptop windows. The chrome tightens
@@ -379,5 +376,37 @@ body.scene-playback-mode #first-run-launcher {
   /* Scrolling a tile into view must not animate either. */
   .first-run-choices {
     scroll-behavior: auto;
+  }
+}
+
+.first-run-dismiss {
+  position: relative;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  cursor: pointer;
+}
+
+.first-run-dismiss::before {
+  content: '';
+  position: absolute;
+  height: 44px;
+  inset: 50% 0 auto;
+  transform: translateY(-50%);
+}
+
+.first-run-dismiss-touch {
+  display: none;
+}
+
+@media (hover: none) and (pointer: coarse) {
+  .first-run-dismiss-key {
+    display: none;
+  }
+  .first-run-dismiss-touch {
+    display: inline;
   }
 }
