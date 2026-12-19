@@ -59,7 +59,8 @@ int main(int argc, char **argv) {
     if (profile->isOffTheRecord()) return 1;
     {
       QWebEnginePage page(profile);
-      if (!loadPage(page, url)) return 1;
+      page.setZoomFactor(1.3);
+      if (!loadPage(page, url) || qAbs(page.zoomFactor() - 1.3) > 0.001) return 1;
       if (evaluate(page, "localStorage.setItem('test', 'persisted'); 'saved'").toString() != "saved") return 1;
     }
     delete profile;
