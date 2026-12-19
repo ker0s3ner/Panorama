@@ -457,9 +457,9 @@ export function markedTemplate(file, source) {
   return found;
 }
 
-/** Markup checked for unmarked text: the page and its views. */
+/** Markup checked for unmarked text: the page and its application templates. */
 function markupFiles() {
-  return trackedFiles('index.html', 'src/ui/views/*.vue');
+  return trackedFiles('index.html', 'src/ui/templates/*.html', 'src/ui/views/*.vue');
 }
 
 /**

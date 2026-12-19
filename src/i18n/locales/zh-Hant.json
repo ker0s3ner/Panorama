@@ -2931,5 +2931,19 @@
   "counted over the bounding box of {area}, not its outline": "按外接矩形（{area}）計數，而非其輪廓",
   "Search cancelled": "搜索已取消",
   "Sea Marks": "航標",
-  "Ski Pistes": "滑雪道"
+  "Ski Pistes": "滑雪道",
+  "Your Panorama workspace and provider settings": "你的 Panorama 工作區和供應商設定",
+  "unsaved provider keys": "未儲存的供應商金鑰",
+  "Provider keys can be changed from the machine running your local Panorama server.": "可在執行本機 Panorama 伺服器的裝置上變更供應商金鑰。",
+  "PANORAMA · YOUR WORKSPACE": "PANORAMA · 你的工作區",
+  "Your settings": "你的設定",
+  "API keys and data providers": "API 金鑰和資料供應商",
+  "Keys are stored in this Panorama server's local configuration. Browser restricted keys should be limited to your domain.": "金鑰儲存在此 Panorama 伺服器的本機設定中。請將瀏覽器可見的金鑰限制在你的網域內。",
+  "Workspace settings": "工作區設定",
+  "Data layers": "資料圖層",
+  "Choose which public feeds appear on your map": "選擇在地圖上顯示的公開資料來源",
+  "Map and display": "地圖和顯示",
+  "Map source, appearance and display controls": "地圖來源、外觀和顯示控制項",
+  "Language": "語言",
+  "Workspace navigation": "工作區導覽"
 }

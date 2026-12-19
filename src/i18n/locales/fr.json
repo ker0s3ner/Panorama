@@ -3081,5 +3081,19 @@
   "counted over the bounding box of {area}, not its outline": "compté sur le rectangle englobant ({area}), pas sur le contour",
   "Search cancelled": "Recherche annulée",
   "Sea Marks": "Balisage maritime",
-  "Ski Pistes": "Pistes de ski"
+  "Ski Pistes": "Pistes de ski",
+  "Your Panorama workspace and provider settings": "Votre espace de travail Panorama et les paramètres des fournisseurs",
+  "unsaved provider keys": "clés de fournisseurs non enregistrées",
+  "Provider keys can be changed from the machine running your local Panorama server.": "Les clés des fournisseurs peuvent être modifiées sur la machine qui exécute votre serveur Panorama local.",
+  "PANORAMA · YOUR WORKSPACE": "PANORAMA · VOTRE ESPACE DE TRAVAIL",
+  "Your settings": "Vos paramètres",
+  "API keys and data providers": "Clés API et fournisseurs de données",
+  "Keys are stored in this Panorama server's local configuration. Browser restricted keys should be limited to your domain.": "Les clés sont stockées dans la configuration locale de ce serveur Panorama. Limitez les clés visibles dans le navigateur à votre domaine.",
+  "Workspace settings": "Paramètres de l’espace de travail",
+  "Data layers": "Couches de données",
+  "Choose which public feeds appear on your map": "Choisissez les sources publiques affichées sur la carte",
+  "Map and display": "Carte et affichage",
+  "Map source, appearance and display controls": "Source de la carte, apparence et commandes d’affichage",
+  "Language": "Langue",
+  "Workspace navigation": "Navigation de l’espace de travail"
 }
