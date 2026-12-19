@@ -59,7 +59,7 @@ function raisedEllipsoid(ellipsoid, height) {
  * Where a screen point's ray meets the ground, as a Cartographic, or null.
  * `maxRange` (metres from the camera) drops hits near the horizon.
  */
-function groundHit(camera, point, ellipsoid, maxRange) {
+function groundHit(camera, point, ellipsoid, maxRange, mode) {
   let cartesian = null;
   try {
     cartesian = camera.pickEllipsoid(point, ellipsoid);
@@ -67,12 +67,18 @@ function groundHit(camera, point, ellipsoid, maxRange) {
     cartesian = null;
   }
   if (!cartesian) return null;
-  if (
-    Number.isFinite(maxRange) &&
-    camera.positionWC &&
-    Cesium.Cartesian3.distance(cartesian, camera.positionWC) > maxRange
-  )
-    return null;
+  if (Number.isFinite(maxRange)) {
+    // In 2D and Columbus View, positionWC is in projected coordinates,
+    // while pickEllipsoid returns an Earth centered Cartesian position.
+    const position =
+      mode === Cesium.SceneMode.SCENE2D ||
+      mode === Cesium.SceneMode.COLUMBUS_VIEW
+        ? camera.positionCartographic &&
+          ellipsoid.cartographicToCartesian(camera.positionCartographic)
+        : camera.positionWC;
+    if (position && Cesium.Cartesian3.distance(cartesian, position) > maxRange)
+      return null;
+  }
   return Cesium.Cartographic.fromCartesian(cartesian, ellipsoid) || null;
 }
 
@@ -111,7 +117,7 @@ export function visibleBbox(
       for (let j = 0; j <= BBOX_GRID; j++) {
         point.x = (width * i) / BBOX_GRID;
         point.y = (height * j) / BBOX_GRID;
-        const carto = groundHit(camera, point, ellipsoid, maxRange);
+        const carto = groundHit(camera, point, ellipsoid, maxRange, scene.mode);
         if (carto) hits.push(carto);
       }
     }
@@ -182,6 +188,7 @@ export function viewFocus(
       groundHeight,
     ),
     maxRange,
+    scene.mode,
   );
   if (!hit) return nadir;
   const ahead = {

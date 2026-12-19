@@ -68,9 +68,12 @@ export function _renderCctvState(state) {
       return String(a.name || a.id).localeCompare(String(b.name || a.id));
     });
     const optionSignature = sortedCameras
-      .map((camera) => `${camera.country || ''}|${camera.city || ''}|${camera.id}`)
+      .map(
+        (camera) => `${camera.country || ''}|${camera.city || ''}|${camera.id}`,
+      )
       .join('\n');
-    const shouldRebuild = this._cctvSelect.dataset.optionSignature !== optionSignature;
+    const shouldRebuild =
+      this._cctvSelect.dataset.optionSignature !== optionSignature;
     if (shouldRebuild) {
       const countryCounts = new Map();
       for (const camera of sortedCameras) {

@@ -26,7 +26,12 @@ export function hudReadouts() {
       id,
       {
         get textContent() {
-          return view?.[field] ?? '';
+          return (
+            view?.[field] ?? (field === 'alt' ? 'ALT: --m   SUN: --° EL' : '')
+          );
+        },
+        set textContent(value) {
+          view = { ...view, [field]: String(value) };
         },
       },
     ]),
