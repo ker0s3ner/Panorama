@@ -3,6 +3,7 @@
 #include "panorama_page.h"
 #include "desktop_profile.h"
 #include "zoom_level.h"
+#include "workspace_recovery.h"
 
 #include <QApplication>
 #include <QDialog>
@@ -229,15 +230,16 @@ int main(int argc, char *argv[]) {
         success ? QObject::tr("Download completed") : QObject::tr("Download interrupted"),
         success ? 5000 : 8000);
   });
-  web->setUrl(QUrl(serverUrl));
   auto *pages = new QStackedWidget;
   pages->addWidget(web);
   auto *offline = new QWidget;
   auto *offlineLayout = new QVBoxLayout(offline);
   offlineLayout->setContentsMargins(48, 48, 48, 48);
   offlineLayout->addStretch();
-  offlineLayout->addWidget(new QLabel(QStringLiteral("Panorama server is unavailable")));
-  offlineLayout->addWidget(new QLabel(QStringLiteral("Start the server or check Server settings, then retry.")));
+  auto *offlineHeading = new QLabel(QStringLiteral("Panorama server is unavailable"));
+  auto *offlineHint = new QLabel(QStringLiteral("Start the server or check Server settings, then retry."));
+  offlineLayout->addWidget(offlineHeading);
+  offlineLayout->addWidget(offlineHint);
   auto *retry = new QPushButton(QStringLiteral("Retry connection"));
   offlineLayout->addWidget(retry, 0, Qt::AlignLeft);
   offlineLayout->addStretch();
@@ -264,10 +266,8 @@ int main(int argc, char *argv[]) {
       web->setUrl(url);
     }
   });
-  QObject::connect(web, &QWebEngineView::loadFinished, &window, [pages, web, offline, page](bool ok) {
-    if (page->takeRejectedNavigation()) return;
-    pages->setCurrentWidget(ok ? static_cast<QWidget *>(web) : offline);
-  });
+  bindWorkspaceRecovery(web, page, pages, offline, offlineHeading, offlineHint);
+  web->setUrl(QUrl(serverUrl));
   window.show();
   return app.exec();
 }
