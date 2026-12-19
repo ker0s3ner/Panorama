@@ -31,9 +31,30 @@
 #include <QStackedWidget>
 #include <QStandardPaths>
 #include <QStatusBar>
+#include <QTimer>
+#include <QVariant>
 
 namespace {
 const QString defaultServer = QStringLiteral("http://127.0.0.1:4173");
+
+// Exercise the installed WebEngine helper and resources without opening a
+// server or changing the user's settings and persistent browser profile.
+int checkInstallation(QApplication &app) {
+  QWebEngineProfile profile;
+  QWebEnginePage page(&profile);
+  QObject::connect(&page, &QWebEnginePage::loadFinished, &app, [&app, &page](bool ok) {
+    if (!ok) {
+      app.exit(1);
+      return;
+    }
+    page.runJavaScript(QStringLiteral("window.panoramaInstallCheck === 42"), [&app](const QVariant &result) {
+      app.exit(result.toBool() ? 0 : 1);
+    });
+  });
+  QTimer::singleShot(15000, &app, [&app]() { app.exit(1); });
+  page.setHtml(QStringLiteral("<script>window.panoramaInstallCheck = 42</script>"));
+  return app.exec();
+}
 
 class FirstSetup final : public QDialog {
  public:
@@ -95,6 +116,8 @@ class FirstSetup final : public QDialog {
 
 int main(int argc, char *argv[]) {
   QApplication app(argc, argv);
+  if (app.arguments().contains(QStringLiteral("--check-installation")))
+    return checkInstallation(app);
   app.setWindowIcon(QIcon(QStringLiteral(":/branding/panorama.png")));
   QCoreApplication::setOrganizationName(QStringLiteral("Panorama"));
   QCoreApplication::setApplicationName(QStringLiteral("Panorama"));

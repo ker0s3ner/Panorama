@@ -42,6 +42,8 @@ SDK and a timestamp service.
 The Windows installer includes Microsoft's signed x64 Visual C++ redistributable
 and runs it during setup. Setup stops if runtime installation fails. The Windows
 build also tests a silent installation and checks the installed files.
+The smoke test launches the installed app with `--check-installation` to verify
+that the WebEngine renderer executes a local page without connecting to a server.
 
 Linux packages use distribution packaging conventions and SHA-256 checksums.
 The signing option above covers macOS and Windows only.
