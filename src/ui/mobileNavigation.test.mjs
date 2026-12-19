@@ -106,3 +106,17 @@ test('escape closes the active sheet', (t) => {
   assert.equal(event.defaultPrevented, true);
   assert.equal(shell.getSheet(), null);
 });
+
+test('keyboard activation moves focus into the opened sheet', (t) => {
+  const { doc, press, shell } = fixture(t);
+  const control = doc.createElement('button');
+  let focused = false;
+  control.getClientRects = () => [{}];
+  control.focus = () => {
+    focused = true;
+  };
+  doc.getElementById('data-panel').append(control);
+  press('layers');
+  assert.equal(shell.getSheet(), 'layers');
+  assert.equal(focused, true);
+});
