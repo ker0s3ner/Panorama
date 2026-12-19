@@ -27,5 +27,18 @@ int main(int argc, char **argv) {
     }
   }
   if (cleanServerUrl("  https://example.org///  ") != "https://example.org") return 1;
+  const QUrl server("https://example.org/panorama");
+  if (!isSameWebOrigin(server, QUrl("https://EXAMPLE.org:443/docs?q=1#section")) ||
+      !isSameWebOrigin(QUrl("http://localhost:80"), QUrl("http://localhost/")) ||
+      isSameWebOrigin(server, QUrl("http://example.org")) ||
+      isSameWebOrigin(server, QUrl("https://example.org:8443")) ||
+      isSameWebOrigin(server, QUrl("https://example.org.evil.test")) ||
+      isSameWebOrigin(server, QUrl("https://user@example.org")) ||
+      isSafeWebUrl(QUrl("file:///tmp/index.html")) ||
+      isSafeWebUrl(QUrl("javascript:alert(1)")) ||
+      !isSafeWebUrl(QUrl("https://example.org/docs?q=1#section"))) {
+    qCritical() << "Web navigation origin validation failed";
+    return 1;
+  }
   return 0;
 }

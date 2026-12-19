@@ -1,5 +1,6 @@
 #include "server_url.h"
 #include "download_handler.h"
+#include "panorama_page.h"
 
 #include <QApplication>
 #include <QDialog>
@@ -76,15 +77,6 @@ class FirstSetup final : public QDialog {
   QLineEdit *server_{};
 };
 
-class PanoramaPage final : public QWebEnginePage {
- public:
-  explicit PanoramaPage(QObject *parent = nullptr) : QWebEnginePage(parent) {
-    connect(this, &QWebEnginePage::newWindowRequested, this, [](QWebEngineNewWindowRequest &request) {
-      const auto url = request.requestedUrl();
-      if (url.scheme() == "https" || url.scheme() == "http") QDesktopServices::openUrl(url);
-    });
-  }
-};
 } // namespace
 
 int main(int argc, char *argv[]) {
@@ -139,7 +131,9 @@ int main(int argc, char *argv[]) {
   toolbarLayout->addWidget(settingsButton);
   layout->addWidget(toolbar);
   auto *web = new QWebEngineView;
-  web->setPage(new PanoramaPage(web));
+  auto *page = new PanoramaPage(web);
+  page->setServer(QUrl(serverUrl));
+  web->setPage(page);
   bindDownloads(web->page()->profile(), &window,
                 [&window](const QString &name) {
     const auto directory = QStandardPaths::writableLocation(QStandardPaths::DownloadLocation);
@@ -166,7 +160,9 @@ int main(int argc, char *argv[]) {
   layout->addWidget(pages, 1);
   QObject::connect(retry, &QPushButton::clicked, &window, [&]() {
     pages->setCurrentWidget(web);
-    web->setUrl(QUrl(settings.value("server/url", defaultServer).toString()));
+    const QUrl url(settings.value("server/url", defaultServer).toString());
+    page->setServer(url);
+    web->setUrl(url);
     web->reload();
   });
   window.setCentralWidget(root);
@@ -174,10 +170,13 @@ int main(int argc, char *argv[]) {
     FirstSetup setup(settings, &window);
     if (setup.exec() == QDialog::Accepted) {
       pages->setCurrentWidget(web);
-      web->setUrl(QUrl(setup.serverUrl()));
+      const QUrl url(setup.serverUrl());
+      page->setServer(url);
+      web->setUrl(url);
     }
   });
-  QObject::connect(web, &QWebEngineView::loadFinished, &window, [pages, web, offline](bool ok) {
+  QObject::connect(web, &QWebEngineView::loadFinished, &window, [pages, web, offline, page](bool ok) {
+    if (page->takeRejectedNavigation()) return;
     pages->setCurrentWidget(ok ? static_cast<QWidget *>(web) : offline);
   });
   window.show();
