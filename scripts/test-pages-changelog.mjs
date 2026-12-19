@@ -1,0 +1,86 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { parseReleases, searchReleases, initializeChangelog } from '../site/assets/changelog.js';
+
+const markdown = `# Changelog
+
+## [Unreleased]
+
+- Add **desktop** settings.
+
+## [0.2.0] — 2026-01-02 — Second release
+
+- Fix [copy commands](https://example.org).
+
+## [0.1.0] — 2025-12-01
+
+- Earlier desktop support.
+`;
+
+test('release parsing preserves displayed text, headings and dates', () => {
+  const releases = parseReleases(markdown);
+  assert.deepEqual(releases.map((release) => release.version), ['Unreleased', '0.2.0', '0.1.0']);
+  assert.deepEqual(releases[1], {
+    version: '0.2.0', date: '2026-01-02', title: 'Second release', entries: ['Fix copy commands.'],
+  });
+  assert.equal(releases[0].date, 'In progress');
+});
+
+test('search matches displayed entries and release names across all releases', () => {
+  const releases = parseReleases(markdown);
+  assert.deepEqual(searchReleases(releases, ' DESKTOP ').map((release) => release.version), ['Unreleased', '0.1.0']);
+  assert.equal(searchReleases(releases, 'second release')[0].version, '0.2.0');
+  assert.equal(searchReleases(releases, 'missing').length, 0);
+  assert.equal(searchReleases(releases, ''), releases);
+  assert.equal(releases[1].entries.length, 1);
+});
+
+class Element {
+  children = [];
+  value = '';
+  hidden = true;
+  textContent = '';
+  listeners = {};
+  append(...items) { this.children.push(...items); }
+  replaceChildren(...items) { this.children = items; }
+  addEventListener(type, handler) { this.listeners[type] = handler; }
+}
+
+function fixture() {
+  const elements = Object.fromEntries(
+    ['release-list', 'changelog-search', 'release-search', 'release-search-status'].map((id) => [id, new Element()]),
+  );
+  return {
+    elements,
+    document: {
+      querySelector: (selector) => elements[selector.slice(1)],
+      createElement: () => new Element(),
+      createTextNode: (text) => text,
+    },
+  };
+}
+
+test('search updates results and status and clearing restores the overview', async () => {
+  const { document, elements } = fixture();
+  await initializeChangelog(document, async () => ({ ok: true, text: async () => markdown }));
+  assert.equal(elements['changelog-search'].hidden, false);
+  const input = elements['release-search'];
+  input.value = 'desktop';
+  input.listeners.input();
+  assert.equal(elements['release-list'].children.length, 2);
+  assert.equal(elements['release-search-status'].textContent, '2 matching changes');
+  input.value = 'missing';
+  input.listeners.input();
+  assert.equal(elements['release-search-status'].textContent, '0 matching changes');
+  input.value = '';
+  input.listeners.input();
+  assert.equal(elements['release-list'].children.length, 3);
+  assert.equal(elements['release-search-status'].textContent, '');
+});
+
+test('unavailable release notes leave search hidden and provide a fallback', async () => {
+  const { document, elements } = fixture();
+  await initializeChangelog(document, async () => ({ ok: false }));
+  assert.equal(elements['changelog-search'].hidden, true);
+  assert.equal(elements['release-list'].children.length, 1);
+});
