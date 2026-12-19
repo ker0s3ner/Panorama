@@ -94,7 +94,9 @@ export function createRailCards({
         set(row.badge, 'hidden', !card.badge);
         const open = card.open !== false;
         set(row.element.dataset, 'open', String(open));
-        row.element.classList.toggle('is-open', open);
+        if (row.element.classList.contains('is-open') !== open) {
+          row.element.classList.toggle('is-open', open);
+        }
         set(row.disclosure, 'textContent', open ? '▾' : '▸');
         if (row.header.getAttribute('aria-expanded') !== String(open))
           row.header.setAttribute('aria-expanded', String(open));

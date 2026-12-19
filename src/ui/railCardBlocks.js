@@ -16,8 +16,8 @@ const order = (parent, nodes) =>
   });
 
 // "960 — 1050+ гПа": the unit stays with the last number.
-const scaleText = (low, high, units) => {
-  const unit = unitLabel(units);
+const scaleText = (low, high, units, unitsVerbatim = false) => {
+  const unit = unitsVerbatim ? units : unitLabel(units);
   const range = `${formatScaleLabel(low)} — ${formatScaleLabel(high)}`;
   return unit ? `${range}\u00a0${unit}` : range;
 };
@@ -309,7 +309,12 @@ export function createRailCardBlocks({ container, cardId, onParams }) {
             block.scale,
             'textContent',
             visible
-              ? scaleText(legend.labels[0], legend.labels.at(-1), legend.units)
+              ? scaleText(
+                  legend.labels[0],
+                  legend.labels.at(-1),
+                  legend.units,
+                  legend.unitsVerbatim,
+                )
               : '',
           );
         } else if (props.type === 'actions') {
