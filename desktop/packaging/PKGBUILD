@@ -5,6 +5,7 @@ pkgdesc='Panorama desktop workspace for public geospatial intelligence'
 arch=('x86_64')
 url='https://github.com/ker0s3ner/Panorama'
 license=('MIT')
+options=('!debug')
 depends=('qt6-base' 'qt6-webengine')
 source=('panorama-desktop' 'panorama.desktop')
 sha256sums=('SKIP' 'SKIP')
