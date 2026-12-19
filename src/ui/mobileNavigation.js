@@ -1,11 +1,11 @@
-import { t } from '../i18n/index.js';
+import { msg, t } from '../i18n/index.js';
 
 export const MOBILE_TABS = Object.freeze([
-  { sheet: 'layers', label: 'Layers', icon: '▤' },
-  { sheet: 'cameras', label: 'Cameras', icon: '▣' },
-  { sheet: 'context', label: 'Context', icon: '◎' },
-  { sheet: 'search', label: 'Search', icon: '⌕' },
-  { sheet: 'more', label: 'More', icon: '•••' },
+  { sheet: 'layers', label: msg('Layers'), icon: '▤' },
+  { sheet: 'cameras', label: msg('Cameras'), icon: '▣' },
+  { sheet: 'context', label: msg('Context'), icon: '◎' },
+  { sheet: 'search', label: msg('Search'), icon: '⌕' },
+  { sheet: 'more', label: msg('More'), icon: '•••' },
 ]);
 
 export const MOBILE_SHEET_PANELS = Object.freeze({

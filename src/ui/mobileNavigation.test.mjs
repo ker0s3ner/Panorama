@@ -1,12 +1,32 @@
 import '../testSupport/registerDom.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { getCatalog, getLocale, setLocale } from '../i18n/index.js';
+import { LOCALES } from '../i18n/locale.js';
 import {
   initMobileNavigation,
   MOBILE_SHEET_PANELS,
+  MOBILE_TABS,
   nextSheet,
   sheetForPanelId,
 } from './mobileNavigation.js';
+
+test('mobile tab captions use the active locale', (t) => {
+  const previous = getLocale();
+  try {
+    for (const locale of LOCALES) {
+      setLocale(locale);
+      const { tab } = fixture(t);
+      for (const { sheet, label } of MOBILE_TABS) {
+        const expected = locale === 'en' ? label : getCatalog(locale)?.[label];
+        assert.ok(expected, `${locale} is missing ${label}`);
+        assert.equal(tab(sheet).lastElementChild.textContent, expected);
+      }
+    }
+  } finally {
+    setLocale(previous);
+  }
+});
 
 function fixture(t, matches = true) {
   const doc = document.implementation.createHTMLDocument('Workspace');
