@@ -155,6 +155,11 @@ int main(int argc, char *argv[]) {
   auto *zoomMenu = new QMenu(QStringLiteral("Zoom"), zoomButton);
   zoomButton->setMenu(zoomMenu);
   auto *viewMenu = window.menuBar()->addMenu(QStringLiteral("View"));
+  auto *reload = new QAction(QStringLiteral("Reload workspace"), &window);
+  reload->setShortcut(QKeySequence::Refresh);
+  viewMenu->addAction(reload);
+  window.addAction(reload);
+  viewMenu->addSeparator();
   auto *zoomIn = new QAction(QStringLiteral("Zoom in"), &window);
   auto *zoomOut = new QAction(QStringLiteral("Zoom out"), &window);
   auto *zoomReset = new QAction(QStringLiteral("Actual size"), &window);
@@ -207,12 +212,16 @@ int main(int argc, char *argv[]) {
   offlineLayout->addStretch();
   pages->addWidget(offline);
   layout->addWidget(pages, 1);
-  QObject::connect(retry, &QPushButton::clicked, &window, [&]() {
+  auto reconnect = [&]() {
     pages->setCurrentWidget(web);
     const QUrl url(settings.value("server/url", defaultServer).toString());
     page->setServer(url);
     web->setUrl(url);
-    web->reload();
+  };
+  QObject::connect(retry, &QPushButton::clicked, &window, reconnect);
+  QObject::connect(reload, &QAction::triggered, &window, [&]() {
+    if (pages->currentWidget() == offline) reconnect();
+    else web->reload();
   });
   window.setCentralWidget(root);
   QObject::connect(settingsButton, &QPushButton::clicked, &window, [&]() {

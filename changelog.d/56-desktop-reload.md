@@ -1,0 +1,1 @@
+- Add a native Reload workspace command and refresh shortcut to the desktop app. The command also retries the configured server from the offline screen. The desktop guide documents recovery and keeps provider credentials on the server.
