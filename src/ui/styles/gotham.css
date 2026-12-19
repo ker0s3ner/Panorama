@@ -413,6 +413,21 @@
   color: var(--text-secondary);
 }
 
+/* Keep long titles within the rail card while leaving room for its toggle. */
+:root:not([data-ui-theme='cyber'])
+  :is(#left-panel-stack, #right-context-rail)
+  > .panel-collapsible.collapsed
+  > [class$='-panel-inner']
+  > .panel-header
+  > .panel-title,
+:root:not([data-ui-theme='cyber'])
+  #right-context-rail > #pp-toggles.collapsed > .pp-header-row > .pp-header-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 :root:not([data-ui-theme='cyber']) .panel-divider {
   background: none;
 }
@@ -426,10 +441,12 @@
   color: var(--text-secondary);
 }
 
-:root:not([data-ui-theme='cyber']) .panel-collapse-btn:hover {
-  background: var(--gv-row-hover);
-  border-color: var(--glass-border-hover);
-  color: var(--text-primary);
+@media (hover: hover) and (pointer: fine) {
+  :root:not([data-ui-theme='cyber']) .panel-collapse-btn:hover {
+    background: var(--gv-row-hover);
+    border-color: var(--glass-border-hover);
+    color: var(--text-primary);
+  }
 }
 
 /* ── Layer rows ─────────────────────────────────────────────────────── */
