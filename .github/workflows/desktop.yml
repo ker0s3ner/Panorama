@@ -9,6 +9,8 @@ on:
       - 'package.json'
       - 'scripts/prepare_desktop_release.py'
       - 'scripts/test_prepare_desktop_release.py'
+      - 'scripts/publish_desktop_release.py'
+      - 'scripts/test_publish_desktop_release.py'
       - '.github/workflows/desktop.yml'
   pull_request:
     paths:
@@ -16,6 +18,8 @@ on:
       - 'package.json'
       - 'scripts/prepare_desktop_release.py'
       - 'scripts/test_prepare_desktop_release.py'
+      - 'scripts/publish_desktop_release.py'
+      - 'scripts/test_publish_desktop_release.py'
       - '.github/workflows/desktop.yml'
   workflow_dispatch:
 
@@ -29,6 +33,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: python3 -m unittest discover -s scripts -p 'test_prepare_desktop_release.py'
+      - run: python3 -m unittest discover -s scripts -p 'test_publish_desktop_release.py'
 
   native:
     name: ${{ matrix.name }}
@@ -139,10 +144,7 @@ jobs:
           RELEASE_TAG: ${{ github.ref_name }}
         run: |
           python3 scripts/prepare_desktop_release.py release-artifacts --tag "$RELEASE_TAG"
-          cd release-artifacts
-          gh release view "$RELEASE_TAG" >/dev/null 2>&1 || gh release create "$RELEASE_TAG" --verify-tag --title "$RELEASE_TAG" --notes "Panorama desktop packages"
-          mapfile -t installers < <(cut -c67- SHA256SUMS)
-          gh release upload "$RELEASE_TAG" "${installers[@]}" SHA256SUMS --clobber
+          python3 scripts/publish_desktop_release.py release-artifacts --tag "$RELEASE_TAG"
 
   arch-package:
     name: Arch Linux package
