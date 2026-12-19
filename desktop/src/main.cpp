@@ -1,3 +1,5 @@
+#include "server_url.h"
+
 #include <QApplication>
 #include <QDialog>
 #include <QFormLayout>
@@ -18,17 +20,6 @@
 
 namespace {
 const QString defaultServer = QStringLiteral("http://127.0.0.1:4173");
-
-QString cleanServerUrl(QString value) {
-  value = value.trimmed();
-  while (value.endsWith('/')) value.chop(1);
-  return value;
-}
-
-bool validServerUrl(const QString &value) {
-  const QUrl url(value);
-  return url.isValid() && (url.scheme() == "http" || url.scheme() == "https") && !url.host().isEmpty();
-}
 
 class FirstSetup final : public QDialog {
  public:
@@ -51,7 +42,8 @@ class FirstSetup final : public QDialog {
     server_->setPlaceholderText(defaultServer);
     form->addRow(QStringLiteral("Panorama server"), server_);
     layout->addLayout(form);
-    auto *hint = new QLabel(QStringLiteral("Default for local development: http://127.0.0.1:4173"));
+    auto *hint = new QLabel(QStringLiteral("Use a server address without credentials, query parameters or fragments. Local default: http://127.0.0.1:4173"));
+    hint->setWordWrap(true);
     hint->setObjectName("muted");
     layout->addWidget(hint);
     auto *buttons = new QHBoxLayout;
@@ -63,7 +55,7 @@ class FirstSetup final : public QDialog {
     connect(continueButton, &QPushButton::clicked, this, [this]() {
       const auto url = cleanServerUrl(server_->text());
       if (!validServerUrl(url)) {
-        QMessageBox::warning(this, QStringLiteral("Check server address"), QStringLiteral("Enter a valid Panorama server URL beginning with http:// or https://."));
+        QMessageBox::warning(this, QStringLiteral("Check server address"), QStringLiteral("Enter an HTTP or HTTPS server address without credentials, query parameters or fragments."));
         return;
       }
       settings_.setValue("server/url", url);
@@ -109,6 +101,11 @@ int main(int argc, char *argv[]) {
 
   QSettings settings;
   QString serverUrl = settings.value("server/url", defaultServer).toString();
+  if (!validServerUrl(serverUrl)) {
+    settings.remove("server/url");
+    settings.remove("setup/complete");
+    serverUrl = defaultServer;
+  }
   if (!settings.value("setup/complete", false).toBool()) {
     FirstSetup setup(settings);
     if (setup.exec() != QDialog::Accepted) return 0;
