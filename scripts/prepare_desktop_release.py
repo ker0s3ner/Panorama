@@ -26,8 +26,7 @@ def prepare(directory, tag, root=ROOT):
         raise ValueError(f"Release tag must be v{version}")
     escaped = re.escape(version)
     patterns = [
-        r"Panorama-macos-15\.pkg",
-        r"Panorama-macos-15-intel\.pkg",
+        r"Panorama-macos-universal\.pkg",
         rf"Panorama-{escaped}-win64\.exe",
         rf"Panorama-{escaped}-Linux\.deb",
         rf"panorama-desktop-{escaped}-\d+-x86_64\.pkg\.tar\.zst",
