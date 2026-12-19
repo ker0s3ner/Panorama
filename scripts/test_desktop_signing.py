@@ -2,6 +2,7 @@ import base64
 import importlib.util
 import os
 from pathlib import Path
+import plistlib
 import subprocess
 import tempfile
 import unittest
@@ -11,6 +12,19 @@ ROOT = Path(__file__).resolve().parents[1]
 spec = importlib.util.spec_from_file_location("decode_secret", ROOT / "scripts/signing/decode_secret.py")
 module = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(module)
+
+
+class MacMicrophoneConfigurationTest(unittest.TestCase):
+    def test_microphone_usage_and_entitlements_are_packaged(self):
+        macos = ROOT / "desktop/macos"
+        info = plistlib.loads((macos / "Info.plist.in").read_bytes())
+        entitlements = plistlib.loads((macos / "panorama.entitlements").read_bytes())
+        self.assertTrue(info["NSMicrophoneUsageDescription"])
+        self.assertIs(entitlements["com.apple.security.device.microphone"], True)
+        self.assertIs(entitlements["com.apple.security.device.audio-input"], True)
+        cmake = (ROOT / "desktop/CMakeLists.txt").read_text()
+        self.assertIn("macos/panorama.entitlements", cmake)
+        self.assertIn("MACOSX_PACKAGE_LOCATION Resources", cmake)
 
 
 class DecodeSecretTest(unittest.TestCase):
