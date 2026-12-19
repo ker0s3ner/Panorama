@@ -65,3 +65,27 @@
 .command-tools button:hover { border-color: var(--lime); }
 .command-tools span { color: var(--muted); font-size: 12px; }
 .doc-section .command-tools + pre { margin-top: 8px; }
+
+.changelog-search {
+  margin-top: 32px;
+  max-width: 480px;
+}
+.changelog-search label {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.changelog-search input {
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 10px 12px;
+  background: var(--panel);
+  color: var(--text);
+  font: inherit;
+}
+.changelog-search [role='status'] {
+  color: var(--muted);
+  font-size: 13px;
+}
