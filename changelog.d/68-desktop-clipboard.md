@@ -1,0 +1,1 @@
+- Fix desktop text copying from user actions, including share links. Clipboard reads remain disabled.
