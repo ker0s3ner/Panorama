@@ -49,6 +49,8 @@ jobs:
         run: cmake -S desktop -B build-desktop -DCMAKE_BUILD_TYPE=Release
       - name: Compile
         run: cmake --build build-desktop --config Release --parallel 2
+      - name: Test desktop settings
+        run: ctest --test-dir build-desktop -C Release --output-on-failure
       - name: Bundle Qt on macOS
         if: runner.os == 'macOS'
         run: macdeployqt build-desktop/panorama-desktop.app -always-overwrite
