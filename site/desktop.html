@@ -8,6 +8,7 @@
   <title>Desktop apps — Panorama</title>
   <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
   <link rel="stylesheet" href="assets/site.css">
+<script type="module" src="assets/command-copy.js"></script>
 </head>
 <body>
 <a class="skip-link" href="#main-content">Skip to content</a>
@@ -48,9 +49,9 @@
       <section id="verify" class="doc-section">
         <div class="doc-kicker">03 / INTEGRITY</div><h2>Verify a download</h2>
         <p>Download SHA256SUMS with your installer. Compute its SHA-256 digest and compare it with the matching filename in the manifest.</p>
-        <p><strong>macOS</strong></p><pre><code>shasum -a 256 /path/to/installer.pkg</code></pre>
-        <p><strong>Linux</strong></p><pre><code>sha256sum /path/to/package</code></pre>
-        <p><strong>Windows PowerShell</strong></p><pre><code>Get-FileHash -Algorithm SHA256 .\installer.exe</code></pre>
+        <p><strong>macOS</strong></p><pre data-copy-command><code>shasum -a 256 /path/to/installer.pkg</code></pre>
+        <p><strong>Linux</strong></p><pre data-copy-command><code>sha256sum /path/to/package</code></pre>
+        <p><strong>Windows PowerShell</strong></p><pre data-copy-command><code>Get-FileHash -Algorithm SHA256 .\installer.exe</code></pre>
         <p>Only install when the digest matches.</p>
       </section>
     </div>

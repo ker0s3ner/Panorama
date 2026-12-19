@@ -44,3 +44,24 @@
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
 }
+
+/* Command blocks remain readable when scripting or clipboard access is unavailable. */
+.command-tools {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 20px;
+}
+.command-tools button {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  color: var(--text);
+  cursor: pointer;
+  font: 12px var(--sans);
+  padding: 7px 12px;
+}
+.command-tools button:hover { border-color: var(--lime); }
+.command-tools span { color: var(--muted); font-size: 12px; }
+.doc-section .command-tools + pre { margin-top: 8px; }

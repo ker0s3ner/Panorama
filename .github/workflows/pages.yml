@@ -9,6 +9,7 @@ on:
       - "changelog.d/**"
       - "scripts/build-pages.mjs"
       - "scripts/test-build-pages.mjs"
+      - "scripts/test-pages-copy.mjs"
       - "scripts/assemble-changelog.mjs"
       - "scripts/check-pages.mjs"
       - "scripts/pages-repository-links.mjs"
@@ -37,7 +38,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Test Pages generation
-        run: node --test scripts/test-build-pages.mjs scripts/test-pages-repository-links.mjs
+        run: node --test scripts/test-build-pages.mjs scripts/test-pages-repository-links.mjs scripts/test-pages-copy.mjs
       - name: Include current release notes
         run: node scripts/build-pages.mjs
       - name: Validate published site
