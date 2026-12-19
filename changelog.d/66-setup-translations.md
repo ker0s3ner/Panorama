@@ -1,0 +1,1 @@
+- Translate first-run setup, map loading, panel controls and unsaved-work warnings in every shipped language.
