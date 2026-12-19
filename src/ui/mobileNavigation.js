@@ -89,7 +89,22 @@ export function initMobileNavigation({
       buttons.get(previous)?.focus();
   }
 
-  function open(requested) {
+  function focusSheet() {
+    const selector =
+      'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])';
+    for (const id of MOBILE_SHEET_PANELS[sheet] ?? []) {
+      const panel = documentRef.getElementById(id);
+      if (!panel) continue;
+      for (const control of panel.querySelectorAll(selector)) {
+        if (control.closest('[hidden], [aria-hidden="true"]')) continue;
+        if (!control.getClientRects().length) continue;
+        control.focus({ preventScroll: true });
+        return;
+      }
+    }
+  }
+
+  function open(requested, keyboard = false) {
     if (disposed || !media.matches || blocked()) return;
     const next = nextSheet(sheet, requested);
     close(false);
@@ -107,12 +122,13 @@ export function initMobileNavigation({
     }
     if (sheet === 'search')
       documentRef.getElementById('location-search')?.focus();
+    else if (keyboard) focusSheet();
   }
 
   function onClick(event) {
     const tab = event.target.closest?.('.mobile-tab');
     if (tab && bar.contains(tab)) {
-      open(tab.dataset.mobileSheet);
+      open(tab.dataset.mobileSheet, event.detail === 0);
       if (!sheet) buttons.get(tab.dataset.mobileSheet)?.focus();
       return;
     }
