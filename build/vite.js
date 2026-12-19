@@ -127,10 +127,30 @@ const checkoutRoot = fileURLToPath(new URL('../', import.meta.url)).replace(
   '',
 );
 
+/** Only public HTTPS service URLs may be exposed to the browser. */
+export function publicServiceUrl(value) {
+  if (typeof value !== 'string' || !value.trim()) return null;
+  try {
+    const url = new URL(value.trim());
+    if (
+      url.protocol !== 'https:' ||
+      url.username ||
+      url.password ||
+      url.search ||
+      url.hash
+    )
+      return null;
+    return url.href;
+  } catch {
+    return null;
+  }
+}
+
 /** Build browser assets with explicit inputs; never load environment or providers. */
 export function createBrowserViteConfig({
   plugins = [],
   publicDir,
+  photonUrl,
   host = 'localhost',
   port = 4173,
   allowedHosts = DEFAULT_ALLOWED_HOSTS,
@@ -192,6 +212,15 @@ export function createBrowserViteConfig({
     // The preview server serves the same documents, so it carries the same
     // framing + CSP hardening (one constant, no drift).
     preview: { headers: BROWSER_HEADERS },
+    ...(photonUrl === undefined
+      ? {}
+      : {
+          define: {
+            'import.meta.env.PHOTON_URL': JSON.stringify(
+              publicServiceUrl(photonUrl),
+            ),
+          },
+        }),
     build: { chunkSizeWarningLimit: 1500 },
   };
 }
