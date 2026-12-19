@@ -23,7 +23,7 @@ class ReleasePublisherTests(unittest.TestCase):
         ]
         self.calls = []
 
-    def runner(self, *, draft=True, corrupt=False, missing=False):
+    def runner(self, *, draft=True, corrupt=False, missing=False, extra=None):
         state = {"exists": not missing, "draft": draft, "uploaded": False}
 
         def run(args, **kwargs):
@@ -33,6 +33,8 @@ class ReleasePublisherTests(unittest.TestCase):
                 if not state["exists"]:
                     return subprocess.CompletedProcess(args, 1, "", "not found")
                 assets = self.assets if state["uploaded"] or not draft else []
+                if extra == "before" or (extra == "after" and state["uploaded"]):
+                    assets = [*assets, {"name": "unexpected.zip", "digest": "sha256:unused"}]
                 if corrupt:
                     assets = []
                 return subprocess.CompletedProcess(
@@ -66,6 +68,21 @@ class ReleasePublisherTests(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             publish(self.directory, "v1", self.runner(corrupt=True))
         self.assertNotIn("edit", self.calls)
+
+    def test_unexpected_draft_assets_require_review_before_upload(self):
+        with self.assertRaisesRegex(RuntimeError, "unexpected assets"):
+            publish(self.directory, "v1", self.runner(extra="before"))
+        self.assertEqual(self.calls, ["view"])
+
+    def test_unexpected_assets_after_upload_prevent_publication(self):
+        with self.assertRaisesRegex(RuntimeError, "could not be verified"):
+            publish(self.directory, "v1", self.runner(extra="after"))
+        self.assertNotIn("edit", self.calls)
+
+    def test_published_release_with_extra_assets_is_rejected(self):
+        with self.assertRaisesRegex(RuntimeError, "Published release differs"):
+            publish(self.directory, "v1", self.runner(draft=False, extra="before"))
+        self.assertEqual(self.calls, ["view"])
 
     def test_published_release_is_never_overwritten(self):
         publish(self.directory, "v1", self.runner(draft=False))
