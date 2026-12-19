@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QString>
+#include <QHostAddress>
 #include <QUrl>
 
 inline QString cleanServerUrl(QString value) {
@@ -27,4 +28,14 @@ inline bool isSameWebOrigin(const QUrl &a, const QUrl &b) {
   return a.scheme() == b.scheme() &&
          a.host().compare(b.host(), Qt::CaseInsensitive) == 0 &&
          a.port(defaultPort(a)) == b.port(defaultPort(b));
+}
+
+// Plain HTTP is appropriate for a local development server. Remote servers
+// should use HTTPS to protect traffic in transit.
+inline bool isInsecureRemoteServer(const QUrl &url) {
+  if (url.scheme() != "http") return false;
+  const auto host = url.host();
+  if (host.compare(QStringLiteral("localhost"), Qt::CaseInsensitive) == 0) return false;
+  const QHostAddress address(host);
+  return !address.isLoopback();
 }

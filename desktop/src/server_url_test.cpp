@@ -27,6 +27,12 @@ int main(int argc, char **argv) {
     }
   }
   if (cleanServerUrl("  https://example.org///  ") != "https://example.org") return 1;
+  if (isInsecureRemoteServer(QUrl("https://example.org")) ||
+      isInsecureRemoteServer(QUrl("http://localhost:4173")) ||
+      isInsecureRemoteServer(QUrl("http://127.0.0.2")) ||
+      isInsecureRemoteServer(QUrl("http://[::1]:4173")) ||
+      !isInsecureRemoteServer(QUrl("http://example.org")) ||
+      !isInsecureRemoteServer(QUrl("http://192.168.1.10"))) return 1;
   const QUrl server("https://example.org/panorama");
   if (!isSameWebOrigin(server, QUrl("https://EXAMPLE.org:443/docs?q=1#section")) ||
       !isSameWebOrigin(QUrl("http://localhost:80"), QUrl("http://localhost/")) ||

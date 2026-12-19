@@ -72,6 +72,13 @@ class FirstSetup final : public QDialog {
         QMessageBox::warning(this, QStringLiteral("Check server address"), QStringLiteral("Enter an HTTP or HTTPS server address without credentials, query parameters or fragments."));
         return;
       }
+      if (isInsecureRemoteServer(QUrl(url))) {
+        const auto answer = QMessageBox::warning(
+            this, QStringLiteral("Unencrypted server connection"),
+            QStringLiteral("This server uses HTTP outside the local machine. Traffic may be visible to others. Use HTTPS when possible. Continue anyway?"),
+            QMessageBox::Cancel | QMessageBox::Yes, QMessageBox::Cancel);
+        if (answer != QMessageBox::Yes) return;
+      }
       settings_.setValue("server/url", url);
       settings_.setValue("setup/complete", true);
       accept();
