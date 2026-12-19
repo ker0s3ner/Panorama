@@ -3,5 +3,6 @@ Type=Application
 Name=Panorama
 Comment=Public data intelligence workspace
 Exec=panorama-desktop
+Icon=panorama
 Terminal=false
 Categories=Science;Geography;Network;
