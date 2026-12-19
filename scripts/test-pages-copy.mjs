@@ -1,6 +1,20 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { copyCommand } from '../site/assets/command-copy.js';
+
+test('desktop page guides verification and installation on each platform', () => {
+  const html = readFileSync(new URL('../site/desktop.html', import.meta.url), 'utf8');
+  const verify = html.indexOf('<section id="verify"');
+  const install = html.indexOf('<section id="install"');
+  const setup = html.indexOf('<section id="setup"');
+  assert.ok(verify >= 0 && install > verify && setup > install);
+  const instructions = html.slice(install, setup);
+  for (const text of ['macOS', 'Windows', 'Ubuntu 24.04', 'Arch Linux',
+    'sudo apt install ./installer.deb', 'sudo pacman -U ./installer.pkg.tar.zst']) {
+    assert.ok(instructions.includes(text), text);
+  }
+});
 
 test('copies the exact command without selecting it', async () => {
   let copied;
