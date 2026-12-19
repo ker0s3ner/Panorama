@@ -10,6 +10,7 @@ import { DisplayBindings } from './displayBindings.js';
 import { createStateChannel } from '../app/stateChannel.js';
 import { setSplitFlapText } from '../splitFlap.js';
 import { UiLifetime } from './uiLifetime.js';
+import { initMobileNavigation } from './mobileNavigation.js';
 import { RecordingControls } from './recordingControls.js';
 import { readShellElements } from './shellElements.js';
 import { CockpitCoordinator } from './cockpitCoordinator.js';
@@ -579,6 +580,9 @@ export class StyleManager extends ShellFacade {
     // Headers first: panel chrome builds its toggle labels from them.
     this._applyRuntimeStaticHeaderText();
     this._initPanelChrome();
+    this._mobileNavigation = initMobileNavigation({
+      setPanelCollapsed: (...args) => this.setPanelCollapsed(...args),
+    });
     this._initLocaleSelector();
     this._sizeDisplayLabelColumn();
     this._initLeftPanelAdaptiveLayout();
@@ -1730,6 +1734,8 @@ export class StyleManager extends ShellFacade {
       unregister();
     this._localePicker?.destroy();
     this._localePicker = null;
+    this._mobileNavigation?.destroy();
+    this._mobileNavigation = null;
     this._recording.destroy();
     this._panelChrome.destroy();
     this._feedback.destroy();
