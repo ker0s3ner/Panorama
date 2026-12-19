@@ -5,6 +5,29 @@ export const plain = (value) => value
   .replace(/\s+/g, ' ')
   .trim();
 
+/** Read top-level bullets, including their indented continuation lines. */
+function releaseEntries(section) {
+  const entries = [];
+  let current = null;
+  const finish = () => {
+    if (current !== null) entries.push(plain(current));
+    current = null;
+  };
+  for (const line of section.split('\n')) {
+    const bullet = /^-\s+(.+)$/.exec(line);
+    if (bullet) {
+      finish();
+      current = bullet[1];
+    } else if (current !== null && /^\s+\S/.test(line)) {
+      current += ` ${line.trim()}`;
+    } else if (line.trim()) {
+      finish();
+    }
+  }
+  finish();
+  return entries;
+}
+
 /** Read release headings and their bullet entries from the published changelog. */
 export function parseReleases(markdown) {
   const sections = [...markdown.matchAll(/^## \[([^\]]+)\](.*)$/gm)];
@@ -13,9 +36,7 @@ export function parseReleases(markdown) {
     const end = sections[index + 1]?.index ?? markdown.length;
     const details = match[2].replace(/^\s*[—-]\s*/, '').trim();
     const [date, ...title] = details.split(/\s+—\s+/);
-    const entries = markdown.slice(start, end).split(/\n\s*\n/)
-      .filter((block) => /^-\s/.test(block.trim()))
-      .map((entry) => plain(entry.replace(/^\s*-\s*/, '')));
+    const entries = releaseEntries(markdown.slice(start, end));
     return { version: match[1], date: date || 'In progress', title: title.join(' — '), entries };
   }).filter((release) => release.entries.length);
 }

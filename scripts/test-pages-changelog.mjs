@@ -26,6 +26,26 @@ test('release parsing preserves displayed text, headings and dates', () => {
   assert.equal(releases[0].date, 'In progress');
 });
 
+test('adjacent bullets and wrapped paragraphs remain separate changes', () => {
+  const releases = parseReleases(`## [1.0] — 2026-01-01
+
+### Fixes
+- First change
+  continued here.
+- Second change.
+
+  More detail.
+### Features
+- Third change.
+`);
+  assert.deepEqual(releases[0].entries, [
+    'First change continued here.',
+    'Second change. More detail.',
+    'Third change.',
+  ]);
+  assert.equal(searchReleases(releases, 'Second change')[0].entries.length, 1);
+});
+
 test('search matches displayed entries and release names across all releases', () => {
   const releases = parseReleases(markdown);
   assert.deepEqual(searchReleases(releases, ' DESKTOP ').map((release) => release.version), ['Unreleased', '0.1.0']);
