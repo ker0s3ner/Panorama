@@ -3156,5 +3156,19 @@
   "counted over the bounding box of {area}, not its outline": "подсчитано по ограничивающему прямоугольнику ({area}), а не по контуру",
   "Search cancelled": "Поиск отменён",
   "Sea Marks": "Морские знаки",
-  "Ski Pistes": "Горнолыжные трассы"
+  "Ski Pistes": "Горнолыжные трассы",
+  "Your Panorama workspace and provider settings": "Ваше рабочее пространство Panorama и настройки поставщиков",
+  "unsaved provider keys": "несохранённые ключи поставщиков",
+  "Provider keys can be changed from the machine running your local Panorama server.": "Ключи поставщиков можно изменить на компьютере, где работает ваш локальный сервер Panorama.",
+  "PANORAMA · YOUR WORKSPACE": "PANORAMA · ВАШЕ РАБОЧЕЕ ПРОСТРАНСТВО",
+  "Your settings": "Ваши настройки",
+  "API keys and data providers": "Ключи API и поставщики данных",
+  "Keys are stored in this Panorama server's local configuration. Browser restricted keys should be limited to your domain.": "Ключи хранятся в локальной конфигурации этого сервера Panorama. Ограничьте видимые в браузере ключи своим доменом.",
+  "Workspace settings": "Настройки рабочего пространства",
+  "Data layers": "Слои данных",
+  "Choose which public feeds appear on your map": "Выберите, какие публичные источники показывать на карте",
+  "Map and display": "Карта и отображение",
+  "Map source, appearance and display controls": "Источник карты, оформление и параметры отображения",
+  "Language": "Язык",
+  "Workspace navigation": "Навигация по рабочему пространству"
 }
