@@ -3,8 +3,13 @@
 #include "server_url.h"
 
 #include <QDesktopServices>
+#include <QMessageBox>
+#include <QWidget>
 #include <QWebEngineNewWindowRequest>
 #include <QWebEnginePage>
+#if QT_VERSION >= QT_VERSION_CHECK(6, 8, 0)
+#include <QWebEnginePermission>
+#endif
 #include <functional>
 #include <utility>
 
@@ -20,6 +25,22 @@ class PanoramaPage : public QWebEnginePage {
       const auto url = request.requestedUrl();
       if (isSafeWebUrl(url)) openUrl_(url);
     });
+#if QT_VERSION >= QT_VERSION_CHECK(6, 8, 0)
+    connect(this, &QWebEnginePage::permissionRequested, this, [this](QWebEnginePermission permission) {
+      if (permission.permissionType() == QWebEnginePermission::PermissionType::MediaAudioCapture &&
+          askForMicrophone(permission.origin())) {
+        permission.grant();
+      } else {
+        permission.deny();
+      }
+    });
+#else
+    connect(this, &QWebEnginePage::featurePermissionRequested, this,
+            [this](const QUrl &origin, QWebEnginePage::Feature feature) {
+      const bool allowed = feature == QWebEnginePage::MediaAudioCapture && askForMicrophone(origin);
+      setFeaturePermission(origin, feature, allowed ? PermissionGrantedByUser : PermissionDeniedByUser);
+    });
+#endif
   }
 
   void setServer(const QUrl &url) { server_ = url; }
@@ -43,6 +64,15 @@ class PanoramaPage : public QWebEnginePage {
   }
 
  private:
+  bool askForMicrophone(const QUrl &origin) {
+    if (!isSameWebOrigin(origin, server_)) return false;
+    const auto answer = QMessageBox::question(
+        qobject_cast<QWidget *>(parent()), tr("Microphone access"),
+        tr("Allow the connected Panorama server to use your microphone?"),
+        QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
+    return answer == QMessageBox::Yes && isSameWebOrigin(origin, server_);
+  }
+
   OpenUrl openUrl_;
   QUrl server_;
   bool rejectedNavigation_ = false;
