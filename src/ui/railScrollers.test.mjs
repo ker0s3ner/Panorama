@@ -9,14 +9,18 @@ const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
 test('every scroller lifted by rail measurement is registered for restoration', () => {
   const css = read('./styles/layers.css');
   const templates = ['context', 'layer-panels', 'display-controls']
-    .map((name) => read(`./templates/${name}.html`)).join('\n');
+    .map((name) => read(`./templates/${name}.html`))
+    .join('\n');
   const lifted = [
     ...css.matchAll(
       /#right-context-rail\[data-rail-measuring\]\s*>\s*\[data-panel-id\]:not\(\.collapsed\)\s*>\s*\.([a-z-]+)/g,
     ),
   ].map((match) => match[1]);
   // This nested list also loses its height limit during measurement.
-  assert.match(css, /#right-context-rail\[data-rail-measuring\] \.space-mission-roster-list/);
+  assert.match(
+    css,
+    /#right-context-rail\[data-rail-measuring\] \.space-mission-roster-list/,
+  );
   lifted.push('space-mission-roster-list');
   assert.ok(lifted.length >= 6, 'measuring CSS lists the lifted scrollers');
   const tags = [...templates.matchAll(/<[^>]+>/g)].map(([tag]) => tag);
@@ -26,6 +30,10 @@ test('every scroller lifted by rail measurement is registered for restoration', 
     );
     assert.ok(matches.length, `${className} exists in the current templates`);
     for (const tag of matches)
-      assert.match(tag, /\bdata-rail-scroller\b/, `${className} restores its scroll`);
+      assert.match(
+        tag,
+        /\bdata-rail-scroller\b/,
+        `${className} restores its scroll`,
+      );
   }
 });
