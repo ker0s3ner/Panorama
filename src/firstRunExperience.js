@@ -1,4 +1,6 @@
 import { createSurfaceKeyboard } from './ui/surfaceKeyboard.js';
+import { EXCLUSIVE_SURFACE_CLASSES } from './exclusiveSurfaces.js';
+export { EXCLUSIVE_SURFACE_CLASSES };
 
 // First-run mission launcher.
 //
@@ -299,18 +301,6 @@ export async function runFirstRunChoice(
     .map((entry) => entry.layerId);
   return { ok: failedLayerIds.length === 0, choice, failedLayerIds };
 }
-
-/**
- * Body classes that mean "another surface owns the screen". Each of these also
- * hides the launcher in CSS, and the observer below turns that into a yield —
- * see the ESC ARBITRATION note on initFirstRunExperience.
- */
-export const EXCLUSIVE_SURFACE_CLASSES = Object.freeze([
-  'cockpit-mode',
-  'scene-playback-mode',
-  'recording-mode',
-  'ui-clean-view',
-]);
 
 /**
  * Is some other surface currently claiming the screen?
