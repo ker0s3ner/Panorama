@@ -13,6 +13,8 @@
 // `npm run i18n` keeps the catalogs in step with the code. Guide: docs/I18N.md.
 import {
   DEFAULT_LOCALE,
+  intlLocale,
+  isRtlLocale,
   normalizeLocale,
   writeStoredLocale,
 } from './locale.js';
@@ -82,9 +84,12 @@ const PLACEHOLDER_PATTERN = /\{([A-Za-z0-9_]+)\}/g;
  * stays visible instead of silently vanishing. */
 function interpolate(pattern, values) {
   if (!values) return pattern;
-  return pattern.replace(PLACEHOLDER_PATTERN, (literal, name) =>
-    Object.hasOwn(values, name) ? String(values[name]) : literal,
-  );
+  return pattern.replace(PLACEHOLDER_PATTERN, (literal, name) => {
+    if (!Object.hasOwn(values, name)) return literal;
+    const value = String(values[name]);
+    // Keep substituted text in its own directional run in RTL messages.
+    return value && isRtlLocale(currentLocale) ? `\u2068${value}\u2069` : value;
+  });
 }
 
 /** A catalog string with something to show; an empty one counts as missing. */
@@ -176,7 +181,7 @@ function cachedFormatter(kind, Constructor, options) {
   const cacheKey = `${kind}|${currentLocale}|${options ? JSON.stringify(options) : ''}`;
   let formatter = formatterCache.get(cacheKey);
   if (!formatter) {
-    formatter = new Constructor(currentLocale, options);
+    formatter = new Constructor(intlLocale(currentLocale), options);
     formatterCache.set(cacheKey, formatter);
   }
   return formatter;
