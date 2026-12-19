@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import './testSupport/registerDom.mjs';
 import {
   collectKeyUpdates,
   keySetupChipLabel,
@@ -7,10 +8,6 @@ import {
   waitForChatGptOAuth,
   initKeySetup,
 } from './keySetup.js';
-import { createPinia } from 'pinia';
-import { useProviderSettingsStore } from './ui/stores/providerSettings.js';
-
-const freshStore = () => useProviderSettingsStore(createPinia());
 
 test('the chip counts what is missing, and retires the count at zero', () => {
   assert.equal(keySetupChipLabel({ setCount: 0, total: 8 }), 'POWER UP · 8 KEYS WAITING');
@@ -105,26 +102,28 @@ test('the first Google key strips ONLY the keyless OSM basemap from the share ha
 });
 
 test('aborting pending setup removes its surface and ignores a late response', async () => {
-  const store = freshStore();
-  const root = { dataset: {} };
+  const chip = document.createElement('button');
+  chip.id = 'key-setup-chip';
+  const root = document.createElement('div');
+  root.id = 'key-setup';
+  document.body.append(chip, root);
   let resolveResponse;
   let requestSignal;
   const controller = new AbortController();
   const pending = initKeySetup({
-    documentRef: { getElementById: (id) => (id === 'key-setup' ? root : null) },
+    documentRef: document,
     signal: controller.signal,
-    store,
     fetchImpl: (_url, { signal }) => {
       requestSignal = signal;
       return new Promise((resolve) => { resolveResponse = resolve; });
     },
   });
-  assert.equal(store.controls !== null, true);
+  assert.equal(root.dataset.initialized, 'true');
   controller.abort();
   assert.equal(requestSignal.aborted, true);
-  assert.equal(store.view.available, false);
-  assert.equal(store.controls, null);
+  assert.equal(document.getElementById('key-setup'), null);
+  assert.equal(document.getElementById('key-setup-chip'), null);
   resolveResponse({ ok: true, json: async () => ({ keys: [] }) });
   assert.equal(await pending, null);
-  assert.equal(store.view.available, false);
+  assert.equal(document.getElementById('key-setup'), null);
 });
