@@ -58,8 +58,10 @@ The C++/Qt desktop client has a first-launch setup wizard and remembers the
 Panorama server URL. It opens the web application in a native desktop window;
 start a Panorama server first (the development server defaults to
 `http://127.0.0.1:4173`). Desktop installers and packages are built by
-`.github/workflows/desktop.yml` for Intel and Apple Silicon macOS, Windows,
-Debian and Arch Linux.
+`.github/workflows/desktop.yml` for Intel and Apple Silicon macOS, Windows x64,
+Ubuntu 24.04 amd64 and Arch Linux x86_64. Linux packages use distribution Qt
+WebEngine libraries. See the [desktop guide](https://ker0s3ner.github.io/Panorama/desktop.html)
+for installation and checksum verification.
 
 **Docker:**
 
