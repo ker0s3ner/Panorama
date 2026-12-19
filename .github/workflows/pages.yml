@@ -12,6 +12,7 @@ on:
       - "scripts/test-pages-copy.mjs"
       - "scripts/assemble-changelog.mjs"
       - "scripts/check-pages.mjs"
+      - "scripts/smoke-pages.mjs"
       - "scripts/pages-repository-links.mjs"
       - "scripts/test-pages-repository-links.mjs"
       - "README.md"
@@ -37,12 +38,25 @@ jobs:
       pages: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24.22.2
+          cache: npm
       - name: Test Pages generation
         run: node --test scripts/test-build-pages.mjs scripts/test-pages-repository-links.mjs scripts/test-pages-copy.mjs scripts/test-pages-changelog.mjs
       - name: Include current release notes
         run: node scripts/build-pages.mjs
       - name: Validate published site
         run: node scripts/check-pages.mjs
+      - name: Install browser smoke test dependencies
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Smoke test Pages in Chrome
+        run: |
+          export PAGES_CHROME_PATH="$(command -v google-chrome)"
+          test -n "$PAGES_CHROME_PATH"
+          node scripts/smoke-pages.mjs
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
