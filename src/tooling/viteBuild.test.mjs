@@ -10,6 +10,7 @@ import {
   BROWSER_CSP,
   createBrowserViteConfig,
   escapeFsDenyPath,
+  publicServiceUrl,
 } from '../../build/vite.js';
 import standaloneConfig, * as compatibility from '../../vite.config.js';
 import * as providers from '../../server/providers/local.js';
@@ -32,7 +33,7 @@ test('explicit build inputs preserve browser-only defines, plugin order and loop
   assert.equal(config.plugins[0].enforce, 'pre');
   assert.equal(config.plugins[1].name, 'host-check');
   assert.equal(config.plugins[1].enforce, 'pre');
-  assert.equal(config.plugins[3].name, 'vite:vue');
+  assert.equal(config.plugins[3].name, 'application-component-templates');
   assert.equal(config.plugins[4], plugin);
   assert.equal(config.server.host, 'localhost');
   assert.equal(config.server.port, 4173);
@@ -137,7 +138,7 @@ test('root config retains existing named exports and standalone provider order',
     assert.equal(compatibility[name], value, name);
   const config = standaloneConfig({ mode: 'test' }, { nominatimStorageDir });
   const standaloneProviders = config.plugins
-    .slice(4, -6)
+    .slice(4, -7)
     .map((plugin) => plugin.name);
   assert.equal(
     standaloneProviders.filter((name) => name === 'gemini-live-proxy').length,
@@ -153,15 +154,35 @@ test('root config retains existing named exports and standalone provider order',
       .localProviderPlugins({ nominatimStorageDir })
       .map((plugin) => plugin.name),
   );
-  assert.equal(config.plugins.at(-7).name, 'gev-key-setup');
-  // Token fallback follows real providers and local MCP before the API 404.
-  assert.equal(config.plugins.at(-6).name, 'local-mcp');
-  assert.equal(config.plugins.at(-5).name, 'google-token-unavailable');
-  assert.equal(config.plugins.at(-4).name, 'api-not-found');
-  // Config-only, so it sits after the provider slice rather than in it.
-  assert.equal(config.plugins.at(-3).name, 'gev-unwatched-runtime-dirs');
-  assert.equal(config.plugins.at(-2).name, 'embed-framing');
-  assert.equal(config.plugins.at(-1).name, 'panel-build');
+  assert.deepEqual(
+    config.plugins.slice(-8).map((plugin) => plugin.name),
+    [
+      'gev-key-setup',
+      'local-mcp',
+      'google-token-unavailable',
+      'runtime-client-config',
+      'api-not-found',
+      'gev-unwatched-runtime-dirs',
+      'embed-framing',
+      'panel-build',
+    ],
+  );
+});
+
+test('public service URLs reject credentials, queries and fragments', () => {
+  for (const value of [
+    '',
+    'not a URL',
+    'http://example.test/',
+    'https://user:pass@example.test/',
+    'https://example.test/?key=value',
+    'https://example.test/#token',
+  ])
+    assert.equal(publicServiceUrl(value), null);
+  assert.equal(
+    publicServiceUrl(' https://example.test/api/ '),
+    'https://example.test/api/',
+  );
 });
 
 test('standalone config passes a validated Photon setting into the browser define', () => {
