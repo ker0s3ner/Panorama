@@ -8,6 +8,7 @@
 #include <QWebEngineNewWindowRequest>
 #include <QWebEnginePage>
 #include <QWebEngineProfile>
+#include <QWebEngineSettings>
 #if QT_VERSION >= QT_VERSION_CHECK(6, 8, 0)
 #include <QWebEnginePermission>
 #endif
@@ -22,6 +23,10 @@ class PanoramaPage : public QWebEnginePage {
   explicit PanoramaPage(QWebEngineProfile *profile, QObject *parent = nullptr,
                         OpenUrl openUrl = [](const QUrl &url) { QDesktopServices::openUrl(url); })
       : QWebEnginePage(profile, parent), openUrl_(std::move(openUrl)) {
+    // Allow sanitized clipboard writes initiated by a user gesture. Clipboard
+    // reads and unsanitized writes remain disabled.
+    settings()->setAttribute(QWebEngineSettings::JavascriptCanAccessClipboard, true);
+    settings()->setAttribute(QWebEngineSettings::JavascriptCanPaste, false);
     connect(this, &QWebEnginePage::newWindowRequested, this, [this](QWebEngineNewWindowRequest &request) {
       const auto url = request.requestedUrl();
       if (isSafeWebUrl(url)) openUrl_(url);
