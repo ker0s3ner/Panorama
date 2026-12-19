@@ -98,6 +98,7 @@ int main(int argc, char *argv[]) {
   app.setWindowIcon(QIcon(QStringLiteral(":/branding/panorama.png")));
   QCoreApplication::setOrganizationName(QStringLiteral("Panorama"));
   QCoreApplication::setApplicationName(QStringLiteral("Panorama"));
+  QCoreApplication::setApplicationVersion(QStringLiteral(PANORAMA_VERSION));
   app.setStyleSheet(R"(
     QWidget { background: #171a1d; color: #e6e9ec; font-family: "Inter", "Segoe UI", sans-serif; font-size: 13px; }
     QDialog { background: #171a1d; }
@@ -155,6 +156,13 @@ int main(int argc, char *argv[]) {
   auto *zoomMenu = new QMenu(QStringLiteral("Zoom"), zoomButton);
   zoomButton->setMenu(zoomMenu);
   auto *viewMenu = window.menuBar()->addMenu(QStringLiteral("View"));
+  auto *helpMenu = window.menuBar()->addMenu(QStringLiteral("Help"));
+  auto *about = helpMenu->addAction(QStringLiteral("About Panorama"));
+  QObject::connect(about, &QAction::triggered, &window, [&window]() {
+    QMessageBox::about(&window, QStringLiteral("About Panorama"),
+                       QStringLiteral("Panorama Desktop %1\nQt %2")
+                           .arg(QCoreApplication::applicationVersion(), QString::fromLatin1(qVersion())));
+  });
   auto *reload = new QAction(QStringLiteral("Reload workspace"), &window);
   reload->setShortcut(QKeySequence::Refresh);
   viewMenu->addAction(reload);

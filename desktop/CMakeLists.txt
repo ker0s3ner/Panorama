@@ -21,6 +21,7 @@ endif()
 
 qt_add_executable(panorama-desktop src/main.cpp branding/panorama.qrc)
 target_link_libraries(panorama-desktop PRIVATE Qt6::Widgets Qt6::WebEngineWidgets Qt6::Network)
+target_compile_definitions(panorama-desktop PRIVATE PANORAMA_VERSION="${PROJECT_VERSION}")
 if(APPLE)
   target_sources(panorama-desktop PRIVATE branding/panorama.icns macos/panorama.entitlements)
   set_source_files_properties(branding/panorama.icns macos/panorama.entitlements

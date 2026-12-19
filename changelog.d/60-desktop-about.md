@@ -1,0 +1,1 @@
+- Show the installed desktop and Qt versions in the native About Panorama dialog. Update the desktop guide and correct the provider settings label in the environment example.
