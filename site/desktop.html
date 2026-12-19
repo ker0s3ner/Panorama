@@ -24,7 +24,7 @@
   <h1>Panorama Desktop.</h1>
   <p class="page-lede">Connect a native desktop window to your Panorama server.</p>
   <div class="doc-layout">
-    <aside class="doc-nav"><span>ON THIS PAGE</span><a href="#packages">Packages</a><a href="#setup">Setup</a><a href="#verify">Verify downloads</a></aside>
+    <aside class="doc-nav"><span>ON THIS PAGE</span><a href="#packages">Packages</a><a href="#verify">Verify downloads</a><a href="#install">Install</a><a href="#setup">Setup</a></aside>
     <div class="doc-content">
       <section id="packages" class="doc-section">
         <div class="doc-kicker">01 / DOWNLOAD</div><h2>Choose your package</h2>
@@ -41,20 +41,30 @@
         <div class="callout"><span>!</span><p>Unsigned packages may trigger operating system warnings. Verify the checksum and source before installing. Linux packages require the distribution’s Qt WebEngine libraries.</p></div>
         <p>Maintainers can configure <a href="https://github.com/ker0s3ner/Panorama/blob/main/docs/DESKTOP-SIGNING.md">signing for future releases</a>.</p>
       </section>
-      <section id="setup" class="doc-section">
-        <div class="doc-kicker">02 / CONNECT</div><h2>Set up your workspace</h2>
-        <p>Start a Panorama server using the <a href="docs.html#quick-start">quick start guide</a>. Open the desktop app and enter the server address in the setup wizard. The local default is <code>http://127.0.0.1:4173</code>.</p>
-        <p>Use HTTPS for a remote server. Desktop setup warns before connecting to an unencrypted remote server. Configure provider keys on the server and keep credentials out of the server address. Use the Zoom menu or the View menu to adjust workspace zoom. Your zoom setting is saved between launches.</p>
-        <p>Use View → Reload workspace or the system refresh shortcut to reload. If the server is unavailable, the same command retries the configured address. Server settings remains available to change it.</p>
-        <p>Use Help → About Panorama to find the installed desktop and Qt versions when reporting an issue.</p>
-      </section>
       <section id="verify" class="doc-section">
-        <div class="doc-kicker">03 / INTEGRITY</div><h2>Verify a download</h2>
+        <div class="doc-kicker">02 / INTEGRITY</div><h2>Verify a download</h2>
         <p>Download SHA256SUMS with your installer. Compute its SHA-256 digest and compare it with the matching filename in the manifest.</p>
         <p><strong>macOS</strong></p><pre data-copy-command><code>shasum -a 256 /path/to/installer.pkg</code></pre>
         <p><strong>Linux</strong></p><pre data-copy-command><code>sha256sum /path/to/package</code></pre>
         <p><strong>Windows PowerShell</strong></p><pre data-copy-command><code>Get-FileHash -Algorithm SHA256 .\installer.exe</code></pre>
         <p>Only install when the digest matches.</p>
+      </section>
+      <section id="install" class="doc-section">
+        <div class="doc-kicker">03 / INSTALL</div><h2>Install the desktop app</h2>
+        <p><strong>macOS</strong> Open the verified <code>.pkg</code> for your Mac’s processor and follow the installer. Find Panorama in Applications afterward.</p>
+        <p><strong>Windows</strong> Run the verified x64 <code>.exe</code> installer and follow the prompts. Open Panorama from the Start menu.</p>
+        <p><strong>Ubuntu 24.04</strong> In a terminal, replace <code>installer.deb</code> with the downloaded filename. APT installs the required Qt libraries.</p>
+        <pre data-copy-command><code>sudo apt install ./installer.deb</code></pre>
+        <p><strong>Arch Linux</strong> Replace <code>installer.pkg.tar.zst</code> with the downloaded filename. Install any dependencies reported by pacman first.</p>
+        <pre data-copy-command><code>sudo pacman -U ./installer.pkg.tar.zst</code></pre>
+        <p>On Linux, launch Panorama from the application menu or run <code>panorama-desktop</code>.</p>
+      </section>
+      <section id="setup" class="doc-section">
+        <div class="doc-kicker">04 / CONNECT</div><h2>Set up your workspace</h2>
+        <p>Start a Panorama server using the <a href="docs.html#quick-start">quick start guide</a>. Open the desktop app and enter the server address in the setup wizard. The local default is <code>http://127.0.0.1:4173</code>.</p>
+        <p>Use HTTPS for a remote server. Desktop setup warns before connecting to an unencrypted remote server. Configure provider keys on the server and keep credentials out of the server address. Use the Zoom menu or the View menu to adjust workspace zoom. Your zoom setting is saved between launches.</p>
+        <p>Use View → Reload workspace or the system refresh shortcut to reload. If the server is unavailable, the same command retries the configured address. Server settings remains available to change it.</p>
+        <p>Use Help → About Panorama to find the installed desktop and Qt versions when reporting an issue.</p>
       </section>
     </div>
   </div>
