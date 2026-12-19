@@ -112,9 +112,9 @@ jobs:
       - uses: actions/checkout@v4
       - name: Build and test against distribution Qt
         run: |
-          cmake -S desktop -B build-desktop -G Ninja -DCMAKE_BUILD_TYPE=Release
+          cmake -S desktop -B build-desktop -G Ninja -DCMAKE_BUILD_TYPE=Release -DPANORAMA_WEBENGINE_TESTS=ON
           cmake --build build-desktop
-          ctest --test-dir build-desktop --output-on-failure
+          QT_QPA_PLATFORM=offscreen QTWEBENGINE_DISABLE_SANDBOX=1 QTWEBENGINE_CHROMIUM_FLAGS=--disable-gpu ctest --test-dir build-desktop --output-on-failure
           cpack --config build-desktop/CPackConfig.cmake -B build-desktop
       - uses: actions/upload-artifact@v4
         with:
