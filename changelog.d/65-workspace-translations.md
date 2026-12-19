@@ -1,0 +1,1 @@
+- Translate workspace and provider settings in all shipped languages and include the current HTML templates in localization checks.
