@@ -1,7 +1,11 @@
 #include "server_url.h"
+#include "download_name.h"
 
 #include <QApplication>
 #include <QDialog>
+#include <QDir>
+#include <QFileDialog>
+#include <QFileInfo>
 #include <QFormLayout>
 #include <QHBoxLayout>
 #include <QLabel>
@@ -17,6 +21,10 @@
 #include <QWebEngineView>
 #include <QDesktopServices>
 #include <QStackedWidget>
+#include <QStandardPaths>
+#include <QStatusBar>
+#include <QWebEngineDownloadRequest>
+#include <QWebEngineProfile>
 
 namespace {
 const QString defaultServer = QStringLiteral("http://127.0.0.1:4173");
@@ -133,6 +141,28 @@ int main(int argc, char *argv[]) {
   layout->addWidget(toolbar);
   auto *web = new QWebEngineView;
   web->setPage(new PanoramaPage(web));
+  QObject::connect(web->page()->profile(), &QWebEngineProfile::downloadRequested,
+                   &window, [&window](QWebEngineDownloadRequest *request) {
+    const auto directory = QStandardPaths::writableLocation(QStandardPaths::DownloadLocation);
+    const auto suggested = QDir(directory).filePath(safeDownloadName(request->suggestedFileName()));
+    const auto destination = QFileDialog::getSaveFileName(
+        &window, QObject::tr("Save download"), suggested);
+    if (destination.isEmpty()) {
+      request->cancel();
+      return;
+    }
+    const QFileInfo file(destination);
+    request->setDownloadDirectory(file.absolutePath());
+    request->setDownloadFileName(file.fileName());
+    QObject::connect(request, &QWebEngineDownloadRequest::stateChanged, &window,
+                     [&window](QWebEngineDownloadRequest::DownloadState state) {
+      if (state == QWebEngineDownloadRequest::DownloadCompleted)
+        window.statusBar()->showMessage(QObject::tr("Download completed"), 5000);
+      else if (state == QWebEngineDownloadRequest::DownloadInterrupted)
+        window.statusBar()->showMessage(QObject::tr("Download interrupted"), 8000);
+    });
+    request->accept();
+  });
   web->setUrl(QUrl(serverUrl));
   auto *pages = new QStackedWidget;
   pages->addWidget(web);
