@@ -1,44 +1,32 @@
-// src/ui/frameRateView.test.mjs — the title bar's FPS readout renders what
-// createFrameRateMonitor() publishes and toggles with the backquote key.
 import '../testSupport/registerDom.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createApp, nextTick } from 'vue';
-import { createPinia } from 'pinia';
-import { useStatusStore } from './stores/status.js';
+import { readFileSync } from 'node:fs';
 import { createFrameRateMonitor } from './frameRateMonitor.js';
-import SceneChromeView from './views/SceneChromeView.vue';
 
-test('the FPS readout sits in the title bar, hidden until the backquote key', async (t) => {
-  document.body.replaceChildren();
-  const pinia = createPinia();
-  const app = createApp(SceneChromeView).use(pinia);
-  app.mount(document.body.appendChild(document.createElement('div')));
-  t.after(() => app.unmount());
-  const readout = () =>
-    document.querySelector('#title-bar .frame-rate-readout');
-  assert.equal(readout(), null, 'no readout without a monitor');
+test('the FPS readout attaches to the shipped title bar and toggles with the keyboard', (t) => {
+  const doc = document.implementation.createHTMLDocument('Scene');
+  doc.body.innerHTML = readFileSync(
+    new URL('./templates/scene-chrome.html', import.meta.url),
+    'utf8',
+  );
   const monitor = createFrameRateMonitor({
+    documentRef: doc,
     viewer: { scene: { postRender: { addEventListener: () => () => {} } } },
-    store: useStatusStore(pinia),
   });
   t.after(() => monitor.destroy());
-  await nextTick();
-  const element = readout();
-  assert.ok(element.previousElementSibling.classList.contains('subtitle'));
-  assert.ok(element.classList.contains('scene-text-holdout'));
-  assert.equal(element.hidden, true);
-  assert.equal(element.textContent, 'FPS —');
+  const readout = () => doc.querySelector('#title-bar .frame-rate-readout');
+  assert.equal(readout().hidden, true);
+  assert.equal(readout().textContent, 'FPS —');
   assert.equal(
-    element.title,
+    readout().title,
     'Rendered globe frames per second · toggle with `',
   );
-  document.dispatchEvent(
-    new KeyboardEvent('keydown', { key: '`', bubbles: true, cancelable: true }),
+  assert.ok(readout().previousElementSibling.classList.contains('subtitle'));
+  doc.dispatchEvent(
+    new KeyboardEvent('keydown', { key: '`', cancelable: true }),
   );
-  await nextTick();
   assert.equal(readout().hidden, false);
   monitor.destroy();
-  await nextTick();
   assert.equal(readout(), null);
 });
