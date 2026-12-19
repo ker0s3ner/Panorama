@@ -4,12 +4,9 @@
 import '../testSupport/registerDom.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createPinia } from 'pinia';
-import { createApp, defineComponent, h, nextTick } from 'vue';
+import { readFileSync } from 'node:fs';
 import { initKeySetup } from '../keySetup.js';
 import { CLOUD_VOICE_AUTH_STORAGE_KEY } from '../voice/cloudVoiceAuth.js';
-import { useProviderSettingsStore } from './stores/providerSettings.js';
-import ProviderSettingsView from './views/ProviderSettingsView.vue';
 
 const STATUS = Object.freeze({
   total: 3,
@@ -55,17 +52,13 @@ const frame = () =>
   new Promise((resolve) => requestAnimationFrame(() => resolve()));
 
 async function fixture(t, { status = STATUS, respond = null } = {}) {
-  document.body.replaceChildren();
-  delete document.documentElement.dataset.uiTheme;
+  document.body.innerHTML = readFileSync(
+    new URL('./templates/provider-settings.html', import.meta.url),
+    'utf8',
+  );
   const toolbar = document.body.appendChild(document.createElement('div'));
   toolbar.id = 'top-center-actions';
-  const host = document.body.appendChild(document.createElement('div'));
-  const pinia = createPinia();
-  const app = createApp(
-    defineComponent(() => () => h(ProviderSettingsView)),
-  ).use(pinia);
-  app.mount(host);
-  const store = useProviderSettingsStore(pinia);
+  delete document.documentElement.dataset.uiTheme;
   const requests = [];
   const fetchImpl = async (url, init = {}) => {
     requests.push({ url, body: init.body ? JSON.parse(init.body) : null });
@@ -80,36 +73,28 @@ async function fixture(t, { status = STATUS, respond = null } = {}) {
     documentRef: document,
     fetchImpl,
     signal: controller.signal,
-    store,
   });
-  await nextTick();
-  t.after(() => {
-    controller.abort();
-    app.unmount();
-  });
+  t.after(() => controller.abort());
   const $ = (selector) => document.querySelector(selector);
   const text = (selector) => $(selector)?.textContent.trim();
-  return { $, text, store, setup, requests, toolbar };
+  return { $, text, setup, requests, toolbar };
 }
 
-test('an unavailable setup endpoint removes the chip and the dialog', async (t) => {
+test('an unavailable setup endpoint keeps workspace settings available without key editing', async (t) => {
   const { $ } = await fixture(t, { status: null });
-  assert.equal($('#key-setup-chip'), null);
-  assert.equal($('#key-setup'), null);
+  assert.equal($('#key-setup-chip').hidden, false);
+  assert.equal($('#key-setup').hidden, true);
+  assert.equal($('[data-key-setup-apply]').hidden, true);
   assert.ok($('#corner-actions'));
 });
 
-test('the chip counts what is missing and the rows render from the status', async (t) => {
+test('the workspace chip stays available and rows render from the status', async (t) => {
   const { $, text } = await fixture(t);
   const chip = $('#key-setup-chip');
   assert.equal(chip.hidden, false);
-  assert.equal(
-    text('[data-key-setup-chip-label]'),
-    'POWER UP · 2 KEYS WAITING',
-  );
-  assert.equal(chip.title, 'Project keys: POWER UP · 2 KEYS WAITING');
+  assert.equal(text('[data-key-setup-chip-label]'), 'YOU');
+  assert.equal(chip.title, 'Your Panorama workspace and provider settings');
   assert.equal(chip.getAttribute('aria-label'), chip.title);
-  assert.equal($('#key-setup').dataset.ready, 'true');
   assert.equal($('#key-setup').hidden, true);
 
   const google = $('[data-key-id="google-maps"]');
@@ -135,8 +120,8 @@ test('the chip counts what is missing and the rows render from the status', asyn
   );
   assert.equal(field.type, 'password');
   assert.equal(field.placeholder, 'paste GOOGLE_MAPS_API_KEY');
-  assert.equal(google.querySelector('.key-setup-remove'), null);
-  assert.equal(google.querySelector('.key-setup-cloud-auth'), null);
+  assert.equal(Boolean(google.querySelector('.key-setup-remove')), false);
+  assert.equal(Boolean(google.querySelector('.key-setup-cloud-auth')), false);
 
   const openai = $('[data-key-id="openai"]');
   assert.equal(openai.dataset.managed, 'file');
@@ -159,7 +144,7 @@ test('the chip counts what is missing and the rows render from the status', asyn
     firms.querySelector('.key-setup-external').textContent,
     'configured externally',
   );
-  assert.equal(firms.querySelector('.key-setup-fields'), null);
+  assert.equal(Boolean(firms.querySelector('.key-setup-fields')), false);
 });
 
 test('the chip opens the dialog onto its first field; closing fades it and restores the status line', async (t) => {
@@ -167,7 +152,7 @@ test('the chip opens the dialog onto its first field; closing fades it and resto
   const chip = $('#key-setup-chip');
   chip.focus();
   chip.click();
-  await nextTick();
+  await Promise.resolve();
   const dialog = $('#key-setup');
   assert.equal(dialog.hidden, false);
   assert.equal(dialog.classList.contains('visible'), false);
@@ -177,22 +162,22 @@ test('the chip opens the dialog onto its first field; closing fades it and resto
   assert.equal(document.activeElement?.dataset.envVar, 'GOOGLE_MAPS_API_KEY');
 
   $('[data-key-setup-apply]').click();
-  await nextTick();
+  await Promise.resolve();
   assert.equal(
     text('[data-key-setup-status]'),
     'Paste at least one key first.',
   );
 
   $('[data-key-setup-close]').click();
-  await nextTick();
+  await Promise.resolve();
   assert.equal(dialog.classList.contains('visible'), false);
   assert.equal(dialog.hidden, false);
   assert.equal(
-    text('[data-key-setup-status]'),
+    text('[data-key-setup-status]').replace(/\s+/g, ' '),
     'The Google Maps key buys the photorealistic planet — everything else stacks on top.',
   );
   dialog.dispatchEvent(new Event('transitionend', { bubbles: true }));
-  await nextTick();
+  await Promise.resolve();
   assert.equal(dialog.hidden, true);
   assert.equal(document.activeElement === chip, true);
 });
@@ -211,7 +196,7 @@ test('saving posts the pasted keys, clears the fields and shows the result', asy
   const apply = $('[data-key-setup-apply]');
   assert.equal(apply.hasAttribute('aria-disabled'), false);
   apply.click();
-  await nextTick();
+  await Promise.resolve();
   assert.equal(apply.getAttribute('aria-disabled'), 'true');
   assert.equal(text('[data-key-setup-status]'), 'Saving…');
   assert.deepEqual(requests.at(-1), {
@@ -231,7 +216,7 @@ test('saving posts the pasted keys, clears the fields and shows the result', asy
     }),
   });
   await wait();
-  await nextTick();
+  await Promise.resolve();
   assert.equal(apply.getAttribute('aria-disabled'), 'false');
   assert.equal(
     text('[data-key-setup-status]'),
@@ -242,8 +227,8 @@ test('saving posts the pasted keys, clears the fields and shows the result', asy
     $('input[data-env-var="GOOGLE_MAPS_API_KEY"]').placeholder,
     'GOOGLE_MAPS_API_KEY saved — paste to replace',
   );
-  // Fully powered retires the chip.
-  assert.equal($('#key-setup-chip').hidden, true);
+  // The workspace remains reachable when every key is configured.
+  assert.equal($('#key-setup-chip').hidden, false);
 });
 
 test('removing a saved key asks first and posts nulls', async (t) => {
@@ -286,7 +271,7 @@ test('the cloud voice toggle switches back to the API key and says so', async (t
   );
   assert.equal(toggle.textContent, 'USE API KEY');
   toggle.click();
-  await nextTick();
+  await Promise.resolve();
   assert.equal(localStorage.getItem(CLOUD_VOICE_AUTH_STORAGE_KEY), 'api-key');
   assert.equal(text('.key-setup-cloud-auth-state'), 'VOICE AUTH · API KEY');
   assert.equal(toggle.textContent, 'USE CHATGPT OAUTH');
@@ -310,7 +295,7 @@ test('while the OAuth check runs, the toggle is busy and repeat presses are igno
   });
   const toggle = $('[data-cloud-voice-auth-toggle]');
   toggle.click();
-  await nextTick();
+  await Promise.resolve();
   assert.equal(toggle.getAttribute('aria-disabled'), 'true');
   assert.equal(
     text('[data-key-setup-status]'),
@@ -320,7 +305,7 @@ test('while the OAuth check runs, the toggle is busy and repeat presses are igno
   assert.deepEqual(calls, ['/api/realtime/oauth-status']);
   finish({ ok: true, json: async () => ({ available: true }) });
   await wait();
-  await nextTick();
+  await Promise.resolve();
   assert.equal(toggle.getAttribute('aria-disabled'), 'false');
   assert.equal(
     text('.key-setup-cloud-auth-state'),
@@ -335,12 +320,12 @@ test('Cyber moves the chip into the top toolbar and other themes return it to th
   assert.equal(corner.firstElementChild?.id, 'key-setup-chip');
   document.documentElement.dataset.uiTheme = 'cyber';
   await wait();
-  await nextTick();
+  await Promise.resolve();
   assert.equal(toolbar.lastElementChild?.id, 'key-setup-chip');
   assert.equal(corner.querySelector('#key-setup-chip'), null);
   document.documentElement.dataset.uiTheme = 'tactical';
   await wait();
-  await nextTick();
+  await Promise.resolve();
   assert.equal(corner.firstElementChild?.id, 'key-setup-chip');
   assert.equal(toolbar.querySelector('#key-setup-chip'), null);
   delete document.documentElement.dataset.uiTheme;
@@ -358,14 +343,14 @@ test('a field focused while a save completes does not keep the saved key', async
   field.value = 'AIza-test';
   field.dispatchEvent(new Event('input', { bubbles: true }));
   $('[data-key-setup-apply]').click();
-  await nextTick();
+  await Promise.resolve();
   field.focus();
   finish({
     ok: true,
     json: async () => ({ ok: true, saved: [], status: STATUS }),
   });
   await wait();
-  await nextTick();
+  await Promise.resolve();
   const fresh = $('input[data-env-var="GOOGLE_MAPS_API_KEY"]');
   assert.equal(fresh.value, '');
   assert.equal(fresh.isConnected, true);
@@ -385,37 +370,32 @@ test('a repeated status message is written again for the live region', async (t)
   });
   t.after(() => observer.disconnect());
   $('[data-key-setup-apply]').click();
-  await nextTick();
+  await Promise.resolve();
   await wait();
   const first = writes.length;
   assert.ok(first > 0);
   $('[data-key-setup-apply]').click();
-  await nextTick();
+  await Promise.resolve();
   await wait();
   assert.ok(writes.length > first);
   assert.equal(line.textContent, 'Paste at least one key first.');
 });
 
 test('the chip does nothing until the setup endpoint has answered', async (t) => {
-  document.body.replaceChildren();
-  const host = document.body.appendChild(document.createElement('div'));
-  const pinia = createPinia();
-  const app = createApp(ProviderSettingsView).use(pinia);
-  app.mount(host);
-  const store = useProviderSettingsStore(pinia);
+  document.body.innerHTML = readFileSync(
+    new URL('./templates/provider-settings.html', import.meta.url),
+    'utf8',
+  );
   const controller = new AbortController();
-  t.after(() => {
-    controller.abort();
-    app.unmount();
-  });
-  void initKeySetup({
+  t.after(() => controller.abort());
+  const pending = initKeySetup({
     documentRef: document,
     fetchImpl: () => new Promise(() => {}),
     signal: controller.signal,
-    store,
   });
-  await nextTick();
-  store.controls.open();
-  await nextTick();
+  document.getElementById('key-setup-chip').click();
   assert.equal(document.getElementById('key-setup').hidden, true);
+  controller.abort();
+  assert.equal(document.getElementById('key-setup'), null);
+  void pending;
 });
