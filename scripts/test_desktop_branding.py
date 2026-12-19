@@ -1,5 +1,6 @@
 """Validate the checked-in native icon containers without platform tools."""
 from pathlib import Path
+import plistlib
 import struct
 import unittest
 
@@ -8,6 +9,15 @@ BRANDING = ROOT / "desktop" / "branding"
 
 
 class DesktopBrandingTest(unittest.TestCase):
+    def test_microphone_usage_description_and_entitlement(self):
+        macos = ROOT / "desktop/macos"
+        with (macos / "Info.plist.in").open("rb") as stream:
+            info = plistlib.load(stream)
+        with (macos / "panorama.entitlements").open("rb") as stream:
+            entitlements = plistlib.load(stream)
+        self.assertTrue(info["NSMicrophoneUsageDescription"])
+        self.assertIs(entitlements["com.apple.security.device.audio-input"], True)
+
     def test_png_matches_web_branding(self):
         png = (BRANDING / "panorama.png").read_bytes()
         self.assertEqual(png, (ROOT / "public/icons/icon-512.png").read_bytes())

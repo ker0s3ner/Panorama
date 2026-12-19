@@ -22,9 +22,12 @@ endif()
 qt_add_executable(panorama-desktop src/main.cpp branding/panorama.qrc)
 target_link_libraries(panorama-desktop PRIVATE Qt6::Widgets Qt6::WebEngineWidgets)
 if(APPLE)
-  target_sources(panorama-desktop PRIVATE branding/panorama.icns)
-  set_source_files_properties(branding/panorama.icns PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
-  set_target_properties(panorama-desktop PROPERTIES MACOSX_BUNDLE_ICON_FILE panorama.icns)
+  target_sources(panorama-desktop PRIVATE branding/panorama.icns macos/panorama.entitlements)
+  set_source_files_properties(branding/panorama.icns macos/panorama.entitlements
+    PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
+  set_target_properties(panorama-desktop PROPERTIES
+    MACOSX_BUNDLE_ICON_FILE panorama.icns
+    MACOSX_BUNDLE_INFO_PLIST "${CMAKE_CURRENT_SOURCE_DIR}/macos/Info.plist.in")
 elseif(WIN32)
   enable_language(RC)
   target_sources(panorama-desktop PRIVATE branding/panorama.rc)
