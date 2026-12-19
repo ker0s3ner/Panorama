@@ -49,25 +49,45 @@ function createViewer({ cameraPosition, target, pickPosition = null } = {}) {
   return { viewer, calls, target: surface };
 }
 
-/**
- * Record what the controls publish as the globe actions store keeps it:
- * `state` is the latest, and `publishes` counts the changes.
- */
+// Capture the accessible state written to the actual button interface.
 function recorder() {
-  const bar = {
-    state: null,
-    publishes: 0,
-    publish(state) {
-      if (
-        bar.state?.tilted === state.tilted &&
-        bar.state?.heading === state.heading
-      )
-        return;
-      bar.state = state;
-      bar.publishes += 1;
+  let publishes = 0;
+  class Button extends EventTarget {
+    attributes = new Map();
+    properties = new Map();
+    style = {
+      setProperty: (name, value) => {
+        if (this.properties.get(name) !== value) publishes++;
+        this.properties.set(name, value);
+      },
+    };
+    setAttribute(name, value) {
+      if (this.attributes.get(name) !== value) publishes++;
+      this.attributes.set(name, value);
+    }
+    click() {
+      this.dispatchEvent(new Event('click'));
+    }
+  }
+  const tilt = new Button();
+  const north = new Button();
+  return {
+    elements: { tiltButton: tilt, northButton: north },
+    tilt,
+    north,
+    get state() {
+      return {
+        tilted: tilt.attributes.get('aria-pressed') === 'true',
+        heading: parseInt(north.properties.get('--camera-heading') || '0', 10),
+      };
+    },
+    get publishes() {
+      return publishes;
+    },
+    set publishes(value) {
+      publishes = value;
     },
   };
-  return bar;
 }
 
 /**
@@ -282,7 +302,7 @@ test('the button shows the state the next click will produce, at every range', (
     const bar = recorder();
     const controls = bindCameraOrientationControls({
       viewer,
-      publish: bar.publish,
+      elements: bar.elements,
       runNavigation: (_noun, navigate) => navigate(),
     });
 
@@ -291,11 +311,15 @@ test('the button shows the state the next click will produce, at every range', (
       false,
       `straight down at ${range} m must not read as tilted`,
     );
-    controls.tilt();
+    bar.tilt.click();
     assert.equal(
       bar.state.tilted,
       true,
       `after one click at ${range} m the button must read tilted`,
+    );
+    assert.equal(
+      bar.tilt.attributes.get('aria-label'),
+      'Return map to straight-down view',
     );
     // And the exact refresh that runs when the camera settles must agree.
     controls.refreshTilt();
@@ -314,7 +338,7 @@ test('the needle follows a rotation too small for the camera-changed threshold',
   const bar = recorder();
   const controls = bindCameraOrientationControls({
     viewer,
-    publish: bar.publish,
+    elements: bar.elements,
     runNavigation: (_noun, navigate) => navigate(),
   });
   assert.equal(bar.state.heading, 0);
@@ -344,7 +368,7 @@ test('north-up indicator follows real heading including the 360-degree seam', ()
   const bar = recorder();
   const controls = bindCameraOrientationControls({
     viewer,
-    publish: bar.publish,
+    elements: bar.elements,
     runNavigation: (_noun, navigate) => navigate(),
   });
   for (const [heading, active] of [
@@ -358,6 +382,7 @@ test('north-up indicator follows real heading including the 360-degree seam', ()
     orbit(viewer, AUSTIN_GROUND, heading, Cesium.Math.toRadians(-80), 5_000);
     viewer.scene.preRender.raiseEvent();
     assert.equal(bar.state.heading === 0, active, `heading ${heading}`);
+    assert.equal(bar.north.attributes.get('data-north-up'), String(active));
   }
   controls.destroy();
 });
@@ -370,7 +395,7 @@ test('a settled camera publishes no change, and teardown releases every signal',
   const moveEndBefore = viewer.camera.moveEnd.numberOfListeners;
   const controls = bindCameraOrientationControls({
     viewer,
-    publish: bar.publish,
+    elements: bar.elements,
     runNavigation: (_noun, navigate) => navigate(),
   });
   assert.equal(viewer.scene.preRender.numberOfListeners, preRenderBefore + 1);
@@ -398,7 +423,7 @@ test('a settled camera publishes no change, and teardown releases every signal',
   orbit(viewer, AUSTIN_GROUND, 120, Cesium.Math.toRadians(-80), 5_000);
   viewer.scene.preRender.raiseEvent();
   viewer.camera.moveEnd.raiseEvent();
-  controls.tilt();
+  bar.tilt.click();
   assert.equal(bar.publishes, 0, 'a destroyed binding publishes nothing');
 });
 
@@ -477,7 +502,7 @@ test('bindings route both controls and release every listener on destroy', () =>
   const toasts = [];
   const controls = bindCameraOrientationControls({
     viewer,
-    publish: bar.publish,
+    elements: bar.elements,
     runNavigation(noun, navigate) {
       navigations.push(noun);
       return navigate();
@@ -485,8 +510,8 @@ test('bindings route both controls and release every listener on destroy', () =>
     showToast: (message) => toasts.push(message),
   });
 
-  controls.tilt();
-  controls.northUp();
+  bar.tilt.click();
+  bar.north.click();
   assert.deepEqual(navigations, ['camera', 'camera']);
   assert.deepEqual(toasts, ['Tilted view', 'North up']);
   // The button shows the state the click just commanded, not a re-measurement.
@@ -498,7 +523,7 @@ test('bindings route both controls and release every listener on destroy', () =>
   assert.equal(bar.state.heading, 0);
 
   controls.destroy();
-  controls.tilt();
+  bar.tilt.click();
   assert.deepEqual(navigations, ['camera', 'camera']);
   assert.equal(STRAIGHT_DOWN_PITCH, Cesium.Math.toRadians(-89));
 });
@@ -651,17 +676,17 @@ test('rapid tilt presses reverse direction and north-up keeps the requested tilt
   let controls;
   controls = bindCameraOrientationControls({
     viewer,
-    publish: bar.publish,
+    elements: bar.elements,
     runNavigation: (_noun, navigate) => {
       controls.cancel();
       return navigate();
     },
   });
-  controls.tilt();
-  controls.tilt();
+  bar.tilt.click();
+  bar.tilt.click();
   assert.equal(bar.state.tilted, true);
-  controls.tilt();
-  controls.northUp();
+  bar.tilt.click();
+  bar.north.click();
   assert.equal(viewer.scene.preUpdate.numberOfListeners, 1);
   time = 650;
   viewer.scene.preUpdate.raiseEvent();
