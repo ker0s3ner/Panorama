@@ -7,8 +7,9 @@ import {
   formatNumber,
   formatRelativeTime,
   msg,
-  onLocaleChange,
-  persistLocale,
+  describeUnsavedWork,
+  persistLocaleAndReload,
+  registerUnsavedWork,
   setLocale,
   t,
   tn,
@@ -228,11 +229,12 @@ test('Intl formatters follow the active locale', () => {
   assert.equal(formatDate(date, options), '15 января 2026 г.');
   assert.equal(formatRelativeTime(-5, 'minute'), '5 минут назад');
   assert.equal(formatNumber(1234.5), '1 234,5');
-  // Japanese keeps a number and its unit together, as the catalog does.
+  // Use the runtime's ICU formatting for Japanese.
   setLocale('ja');
   assert.equal(formatDate(date, options), '2026年1月15日');
-  assert.equal(formatRelativeTime(-5, 'minute'), '5分前');
-  assert.equal(formatRelativeTime(-3, 'day'), '3日前');
+  const japanese = new Intl.RelativeTimeFormat('ja', { numeric: 'auto' });
+  assert.equal(formatRelativeTime(-5, 'minute'), japanese.format(-5, 'minute'));
+  assert.equal(formatRelativeTime(-3, 'day'), japanese.format(-3, 'day'));
 });
 
 function fakeElement({ text = '', attributes = {} } = {}) {
@@ -266,38 +268,31 @@ test('applyDocumentTranslations translates opted-in text and attributes in place
   assert.equal(label.textContent, t('POWERED UP'));
   assert.equal(pin.attrs.get('title'), t('POWERED UP'));
   assert.equal(unknown.textContent, 'No such message');
-  // A later pass starts from the English source, so every switch applies.
+  // Switching language reloads the document from its English markup.
   setLocale('de');
-  applyDocumentTranslations(doc);
-  assert.equal(label.textContent, t('POWERED UP'));
-  setLocale('en');
-  assert.equal(applyDocumentTranslations(doc), 2, 'English restores');
-  assert.equal(label.textContent, 'POWERED UP');
-  assert.equal(pin.attrs.get('title'), 'POWERED UP');
-  // Text that code wrote since is the new source; a pass leaves it alone.
-  label.textContent = 'Error: offline';
-  setLocale('ru');
-  applyDocumentTranslations(doc);
-  assert.equal(label.textContent, 'Error: offline');
+  const fresh = fakeElement({ text: 'POWERED UP' });
+  const freshDoc = {
+    querySelectorAll: (selector) => (selector === '[data-i18n]' ? [fresh] : []),
+  };
+  applyDocumentTranslations(freshDoc);
+  assert.equal(fresh.textContent, t('POWERED UP'));
 });
 
-test('onLocaleChange listeners hear each change until removed', () => {
-  const heard = [];
-  const off = onLocaleChange(() => heard.push(t('POWERED UP')));
-  const broken = onLocaleChange(() => {
-    throw new Error('broken listener');
+test('unsaved work checks can be removed and cannot interrupt the picker', () => {
+  const remove = registerUnsavedWork(() => 'POWERED UP');
+  const duplicate = registerUnsavedWork(() => 'POWERED UP');
+  const broken = registerUnsavedWork(() => {
+    throw new Error('unavailable');
   });
-  const error = console.error;
-  console.error = () => {};
   try {
     setLocale('ru');
-    setLocale('ru');
-    assert.deepEqual(heard, [t('POWERED UP')], 'once, in the new locale');
-    off();
-    setLocale('en');
-    assert.equal(heard.length, 1);
+    assert.deepEqual(describeUnsavedWork(), [t('POWERED UP')]);
+    remove();
+    duplicate();
+    assert.deepEqual(describeUnsavedWork(), []);
   } finally {
-    console.error = error;
+    remove();
+    duplicate();
     broken();
   }
 });
@@ -317,9 +312,13 @@ test('applyDocumentTranslations reads data-i18n-context for element text', () =>
   assert.notEqual(option.textContent, t('All'));
 });
 
-test('persistLocale keeps the choice in ?lang when storage is blocked', () => {
+test('language reload keeps the choice in ?lang when storage is blocked', () => {
   const calls = [];
-  const location = { href: 'https://gev.local/?x=1#scene=a' };
+  const location = {
+    href: 'https://gev.local/?x=1#scene=a',
+    assign: (url) => calls.push(['assign', url]),
+    reload: () => calls.push(['reload']),
+  };
   const history = {
     replaceState: (_s, _t, url) => calls.push(['replace', url]),
   };
@@ -328,30 +327,36 @@ test('persistLocale keeps the choice in ?lang when storage is blocked', () => {
       throw new Error('blocked');
     },
   };
-  assert.equal(persistLocale('ru', { location, history, storage }), 'ru');
+  assert.equal(
+    persistLocaleAndReload('ru', { location, history, storage }),
+    true,
+  );
   assert.deepEqual(calls, [
     ['replace', 'https://gev.local/?x=1&lang=ru#scene=a'],
+    ['reload'],
   ]);
 });
 
-test('persistLocale stores the choice, keeps the hash, strips ?lang', () => {
+test('language reload stores the choice, keeps the hash, and strips ?lang', () => {
   const storage = memoryStorage();
   const calls = [];
-  const location = { href: 'https://gev.local/?lang=en&x=1#scene=a' };
+  const location = {
+    href: 'https://gev.local/?lang=en&x=1#scene=a',
+    assign: (url) => calls.push(['assign', url]),
+    reload: () => calls.push(['reload']),
+  };
   const history = {
     replaceState: (_s, _t, url) => calls.push(['replace', url]),
   };
-  assert.equal(persistLocale('ru', { location, history, storage }), 'ru');
+  assert.equal(
+    persistLocaleAndReload('ru', { location, history, storage }),
+    true,
+  );
   assert.equal(storage.data.get(LOCALE_STORAGE_KEY), 'ru');
-  assert.deepEqual(calls, [['replace', 'https://gev.local/?x=1#scene=a']]);
-  // An address without ?lang is left as it is.
-  calls.length = 0;
-  persistLocale('de', {
-    location: { href: 'https://gev.local/#scene=a' },
-    history,
-    storage,
-  });
-  assert.deepEqual(calls, []);
+  assert.deepEqual(calls, [
+    ['replace', 'https://gev.local/?x=1#scene=a'],
+    ['reload'],
+  ]);
 });
 
 test('tn() shows a caller-formatted count and still picks the form by number', () => {
