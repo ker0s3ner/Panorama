@@ -21,6 +21,7 @@ jobs:
         with:
           persist-credentials: false
       - run: python3 -m unittest discover -s scripts -p 'test_check_committed_secrets.py'
+      - run: python3 -m unittest discover -s scripts -p 'test_check_distribution_secrets.py'
       - run: python3 scripts/check_committed_secrets.py
       - run: node --test scripts/test-check-build-secrets.mjs
 
@@ -77,6 +78,7 @@ jobs:
           npm run build
           npm run build:panel
           node scripts/check-build-secrets.mjs
+          python3 scripts/check_distribution_secrets.py dist
 
       - name: Run unit tests
         run: npm test
