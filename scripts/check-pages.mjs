@@ -28,6 +28,7 @@ for (const required of [
   'index.html',
   'docs.html',
   'changelog.html',
+  'desktop.html',
   'assets/changelog.js',
   'CHANGELOG.md',
 ]) {

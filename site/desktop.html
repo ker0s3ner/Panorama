@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#090d0f">
+  <meta name="description" content="Install Panorama Desktop on macOS, Windows, Debian, or Arch Linux.">
+  <title>Desktop apps — Panorama</title>
+  <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+<header class="topbar wrap">
+  <a class="brand" href="index.html"><span class="brand-mark">◉</span> PANORAMA</a>
+  <nav aria-label="Main navigation">
+    <a href="index.html">Overview</a><a href="docs.html">Docs</a><a class="active" aria-current="page" href="desktop.html">Desktop</a><a href="changelog.html">Changelog</a>
+  </nav>
+  <a class="top-link" href="https://github.com/ker0s3ner/Panorama">View on GitHub <span>↗</span></a>
+</header>
+<main class="doc-main wrap">
+  <div class="eyebrow">DESKTOP / 01</div>
+  <h1>Panorama Desktop.</h1>
+  <p class="page-lede">Connect a native desktop window to your Panorama server.</p>
+  <div class="doc-layout">
+    <aside class="doc-nav"><span>ON THIS PAGE</span><a href="#packages">Packages</a><a href="#setup">Setup</a><a href="#verify">Verify downloads</a></aside>
+    <div class="doc-content">
+      <section id="packages" class="doc-section">
+        <div class="doc-kicker">01 / DOWNLOAD</div><h2>Choose your package</h2>
+        <p>Published packages appear on the GitHub Releases page. Maintainers can also retrieve build artifacts from the desktop workflow when available.</p>
+        <div class="doc-links">
+          <a href="https://github.com/ker0s3ner/Panorama/releases"><span><b>GitHub Releases</b><small>Published installers and SHA256SUMS</small></span><i>↗</i></a>
+          <a href="https://github.com/ker0s3ner/Panorama/actions/workflows/desktop.yml"><span><b>Desktop builds</b><small>Workflow artifacts may require GitHub sign-in</small></span><i>↗</i></a>
+        </div>
+        <div class="tip-grid">
+          <div><b>01</b><strong>macOS</strong><p>Choose the Apple silicon or Intel .pkg for your Mac.</p></div>
+          <div><b>02</b><strong>Windows</strong><p>Use the 64-bit .exe installer.</p></div>
+          <div><b>03</b><strong>Linux</strong><p>Choose the .deb for Debian-based systems or the .pkg.tar.zst for Arch.</p></div>
+        </div>
+        <div class="callout"><span>!</span><p>Packages are currently unsigned. Verify the checksum and source before installing.</p></div>
+      </section>
+      <section id="setup" class="doc-section">
+        <div class="doc-kicker">02 / CONNECT</div><h2>Set up your workspace</h2>
+        <p>Start a Panorama server using the <a href="docs.html#quick-start">quick start guide</a>. Open the desktop app and enter the server address in the setup wizard. The local default is <code>http://127.0.0.1:4173</code>.</p>
+        <p>Use HTTPS for a remote server. Configure provider keys on the server and keep credentials out of the server address.</p>
+      </section>
+      <section id="verify" class="doc-section">
+        <div class="doc-kicker">03 / INTEGRITY</div><h2>Verify a download</h2>
+        <p>Download SHA256SUMS with your installer. Compute its SHA-256 digest and compare it with the matching filename in the manifest.</p>
+        <p><strong>macOS</strong></p><pre><code>shasum -a 256 /path/to/installer.pkg</code></pre>
+        <p><strong>Linux</strong></p><pre><code>sha256sum /path/to/package</code></pre>
+        <p><strong>Windows PowerShell</strong></p><pre><code>Get-FileHash -Algorithm SHA256 .\installer.exe</code></pre>
+        <p>Only install when the digest matches.</p>
+      </section>
+    </div>
+  </div>
+</main>
+<footer class="footer wrap"><a class="brand" href="index.html"><span class="brand-mark">◉</span> PANORAMA</a><span>Open source, built from public data.</span><div><a href="docs.html">Docs</a><a href="changelog.html">Changelog</a><a href="https://github.com/ker0s3ner/Panorama">GitHub ↗</a></div></footer>
+</body>
+</html>
