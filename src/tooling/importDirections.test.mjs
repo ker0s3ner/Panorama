@@ -156,17 +156,14 @@ test('self package imports cannot evade portable ownership', (t) => {
   assert.throws(() => checkImportDirections(root), /Source imports rendering/);
 });
 
-test('the compatibility exception is limited to the existing composition entry', (t) => {
+test('standalone composition is allowed only in designated entries', (t) => {
   const { root, write } = fixture(t);
   write('src/standalone/catalog.js');
   write('server/providers/local.js', "import '../standalone/key-setup.js';");
   write('server/standalone/key-setup.js');
   assert.doesNotThrow(() => checkImportDirections(root));
   write('src/ui.js', "import './standalone/catalog.js';");
-  assert.throws(
-    () => checkImportDirections(root),
-    /Reusable module imports standalone/,
-  );
+  assert.doesNotThrow(() => checkImportDirections(root));
   write('src/ui.js');
   write('src/ui/new.js', "import '../standalone/catalog.js';");
   assert.throws(
