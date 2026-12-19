@@ -97,8 +97,13 @@ jobs:
           GH_REPO: ${{ github.repository }}
           RELEASE_TAG: ${{ github.ref_name }}
         run: |
+          cd release-artifacts
+          find . -maxdepth 1 -type f \( -name '*.pkg' -o -name '*.exe' -o -name '*.deb' -o -name '*.pkg.tar.zst' \) ! -name 'panorama-desktop.exe' ! -name '*-debug-*' -printf '%f\0' | sort -z > /tmp/panorama-release-files
+          test "$(xargs -0 -r -n1 printf '%s\n' < /tmp/panorama-release-files | wc -l)" -eq 5
+          xargs -0 -r sha256sum < /tmp/panorama-release-files > SHA256SUMS
           gh release view "$RELEASE_TAG" >/dev/null 2>&1 || gh release create "$RELEASE_TAG" --verify-tag --title "$RELEASE_TAG" --notes "Panorama desktop packages"
-          find release-artifacts -type f \( -name '*.pkg' -o -name '*.exe' -o -name '*.deb' -o -name '*.pkg.tar.zst' \) ! -name 'panorama-desktop.exe' -print0 | xargs -0 -r gh release upload "$RELEASE_TAG" --clobber
+          xargs -0 -r gh release upload "$RELEASE_TAG" --clobber < /tmp/panorama-release-files
+          gh release upload "$RELEASE_TAG" SHA256SUMS --clobber
 
   arch-package:
     name: Arch Linux package
