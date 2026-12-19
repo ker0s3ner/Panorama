@@ -19,6 +19,15 @@ const workspaceMessages = [
   'Map source, appearance and display controls',
   'Language',
   'Workspace navigation',
+  'PANORAMA · FIRST SETUP',
+  'Set up your workspace',
+  'Start with a clean 2D map',
+  'Loading the 2D map...',
+  'Switching language reloads the page. This will be lost: {items}. Switch anyway?',
+  'Expand panel',
+  'Double-click the header to snap the panel back',
+  'Drag to resize · double-click the header to snap back',
+  'imported map files',
 ];
 
 test('current HTML templates contribute their accessible labels and text', () => {

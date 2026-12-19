@@ -3170,5 +3170,14 @@
   "Map and display": "Мапа та відображення",
   "Map source, appearance and display controls": "Джерело мапи, вигляд і засоби відображення",
   "Language": "Мова",
-  "Workspace navigation": "Навігація робочим простором"
+  "Workspace navigation": "Навігація робочим простором",
+  "PANORAMA · FIRST SETUP": "PANORAMA · ПЕРШЕ НАЛАШТУВАННЯ",
+  "Set up your workspace": "Налаштуйте робочий простір",
+  "Start with a clean 2D map": "Почати з порожньої 2D-мапи",
+  "Loading the 2D map...": "Завантаження 2D-мапи...",
+  "Switching language reloads the page. This will be lost: {items}. Switch anyway?": "Зміна мови перезавантажить сторінку. Буде втрачено: {items}. Усе одно змінити мову?",
+  "Expand panel": "Розгорнути панель",
+  "Double-click the header to snap the panel back": "Двічі клацніть заголовок, щоб повернути панель на місце",
+  "Drag to resize · double-click the header to snap back": "Перетягніть, щоб змінити розмір · двічі клацніть заголовок, щоб повернути",
+  "imported map files": "імпортовані файли мапи"
 }

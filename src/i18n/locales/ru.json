@@ -3170,5 +3170,14 @@
   "Map and display": "Карта и отображение",
   "Map source, appearance and display controls": "Источник карты, оформление и параметры отображения",
   "Language": "Язык",
-  "Workspace navigation": "Навигация по рабочему пространству"
+  "Workspace navigation": "Навигация по рабочему пространству",
+  "PANORAMA · FIRST SETUP": "PANORAMA · ПЕРВАЯ НАСТРОЙКА",
+  "Set up your workspace": "Настройте рабочее пространство",
+  "Start with a clean 2D map": "Начать с пустой 2D-карты",
+  "Loading the 2D map...": "Загрузка 2D-карты...",
+  "Switching language reloads the page. This will be lost: {items}. Switch anyway?": "При смене языка страница перезагрузится. Будет потеряно: {items}. Всё равно сменить язык?",
+  "Expand panel": "Развернуть панель",
+  "Double-click the header to snap the panel back": "Дважды щёлкните заголовок, чтобы вернуть панель на место",
+  "Drag to resize · double-click the header to snap back": "Перетащите для изменения размера · дважды щёлкните заголовок для возврата",
+  "imported map files": "импортированные файлы карты"
 }

@@ -2945,5 +2945,14 @@
   "Map and display": "地図と表示",
   "Map source, appearance and display controls": "地図のソース、外観、表示コントロール",
   "Language": "言語",
-  "Workspace navigation": "ワークスペースのナビゲーション"
+  "Workspace navigation": "ワークスペースのナビゲーション",
+  "PANORAMA · FIRST SETUP": "PANORAMA · 初回設定",
+  "Set up your workspace": "ワークスペースを設定",
+  "Start with a clean 2D map": "空の 2D 地図から始める",
+  "Loading the 2D map...": "2D 地図を読み込み中...",
+  "Switching language reloads the page. This will be lost: {items}. Switch anyway?": "言語を変更するとページが再読み込みされます。次の内容が失われます。{items}。変更しますか？",
+  "Expand panel": "パネルを展開",
+  "Double-click the header to snap the panel back": "ヘッダーをダブルクリックしてパネルを元に戻す",
+  "Drag to resize · double-click the header to snap back": "ドラッグでサイズ変更 · ヘッダーをダブルクリックして元に戻す",
+  "imported map files": "インポートした地図ファイル"
 }

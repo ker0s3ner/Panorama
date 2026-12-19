@@ -3320,5 +3320,14 @@
   "Map and display": "الخريطة والعرض",
   "Map source, appearance and display controls": "مصدر الخريطة والمظهر وعناصر التحكم في العرض",
   "Language": "اللغة",
-  "Workspace navigation": "التنقل في مساحة العمل"
+  "Workspace navigation": "التنقل في مساحة العمل",
+  "PANORAMA · FIRST SETUP": "PANORAMA · الإعداد الأولي",
+  "Set up your workspace": "أعدّ مساحة عملك",
+  "Start with a clean 2D map": "ابدأ بخريطة ثنائية الأبعاد فارغة",
+  "Loading the 2D map...": "جارٍ تحميل الخريطة ثنائية الأبعاد...",
+  "Switching language reloads the page. This will be lost: {items}. Switch anyway?": "يؤدي تغيير اللغة إلى إعادة تحميل الصفحة. سيُفقد ما يلي: {items}. هل تريد التغيير رغم ذلك؟",
+  "Expand panel": "توسيع اللوحة",
+  "Double-click the header to snap the panel back": "انقر مرتين على الرأس لإعادة اللوحة إلى مكانها",
+  "Drag to resize · double-click the header to snap back": "اسحب لتغيير الحجم · انقر مرتين على الرأس للإعادة",
+  "imported map files": "ملفات الخرائط المستوردة"
 }
