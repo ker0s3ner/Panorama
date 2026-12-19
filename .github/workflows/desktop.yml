@@ -11,6 +11,7 @@ on:
       - 'scripts/test_prepare_desktop_release.py'
       - 'scripts/publish_desktop_release.py'
       - 'scripts/test_publish_desktop_release.py'
+      - 'scripts/test_desktop_branding.py'
       - '.github/workflows/desktop.yml'
   pull_request:
     paths:
@@ -20,6 +21,7 @@ on:
       - 'scripts/test_prepare_desktop_release.py'
       - 'scripts/publish_desktop_release.py'
       - 'scripts/test_publish_desktop_release.py'
+      - 'scripts/test_desktop_branding.py'
       - '.github/workflows/desktop.yml'
   workflow_dispatch:
 
@@ -34,6 +36,7 @@ jobs:
       - uses: actions/checkout@v4
       - run: python3 -m unittest discover -s scripts -p 'test_prepare_desktop_release.py'
       - run: python3 -m unittest discover -s scripts -p 'test_publish_desktop_release.py'
+      - run: python3 -m unittest discover -s scripts -p 'test_desktop_branding.py'
 
   native:
     name: ${{ matrix.name }}

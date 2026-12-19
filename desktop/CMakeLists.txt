@@ -4,6 +4,7 @@ project(PanoramaDesktop VERSION 0.3.0 LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_AUTOMOC ON)
+set(CMAKE_AUTORCC ON)
 find_package(Qt6 6.4 REQUIRED COMPONENTS Widgets WebEngineWidgets)
 
 # Qt 6.8 can add AGL even when the selected macOS SDK no longer ships it.
@@ -18,8 +19,19 @@ if(APPLE AND TARGET WrapOpenGL::WrapOpenGL)
   endif()
 endif()
 
-qt_add_executable(panorama-desktop src/main.cpp)
+qt_add_executable(panorama-desktop src/main.cpp branding/panorama.qrc)
 target_link_libraries(panorama-desktop PRIVATE Qt6::Widgets Qt6::WebEngineWidgets)
+if(APPLE)
+  target_sources(panorama-desktop PRIVATE branding/panorama.icns)
+  set_source_files_properties(branding/panorama.icns PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
+  set_target_properties(panorama-desktop PROPERTIES MACOSX_BUNDLE_ICON_FILE panorama.icns)
+elseif(WIN32)
+  enable_language(RC)
+  target_sources(panorama-desktop PRIVATE branding/panorama.rc)
+  target_include_directories(panorama-desktop PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/branding")
+  set_source_files_properties(branding/panorama.rc PROPERTIES
+    OBJECT_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/branding/panorama.ico")
+endif()
 set_target_properties(panorama-desktop PROPERTIES
   MACOSX_BUNDLE TRUE
   MACOSX_BUNDLE_GUI_IDENTIFIER "org.panorama.desktop"
@@ -30,6 +42,7 @@ install(TARGETS panorama-desktop BUNDLE DESTINATION . RUNTIME DESTINATION bin)
 install(DIRECTORY "${CMAKE_BINARY_DIR}/deploy/" DESTINATION bin OPTIONAL)
 if(UNIX AND NOT APPLE)
   install(FILES packaging/panorama.desktop DESTINATION share/applications)
+  install(FILES branding/panorama.png DESTINATION share/icons/hicolor/512x512/apps)
 endif()
 
 set(CPACK_PACKAGE_NAME "Panorama")

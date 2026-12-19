@@ -7,6 +7,7 @@
 #include <QFileDialog>
 #include <QFormLayout>
 #include <QHBoxLayout>
+#include <QIcon>
 #include <QLabel>
 #include <QLineEdit>
 #include <QMainWindow>
@@ -88,6 +89,7 @@ class PanoramaPage final : public QWebEnginePage {
 
 int main(int argc, char *argv[]) {
   QApplication app(argc, argv);
+  app.setWindowIcon(QIcon(QStringLiteral(":/branding/panorama.png")));
   QCoreApplication::setOrganizationName(QStringLiteral("Panorama"));
   QCoreApplication::setApplicationName(QStringLiteral("Panorama"));
   app.setStyleSheet(R"(
